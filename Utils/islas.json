@@ -1,0 +1,121 @@
+[
+     {
+         "id": 1,
+         "nombre": "Isla Calavera",
+         "imagen": "./img/islas/isla-calavera.png",
+         "dueno": null,
+         "tamano": "pequena",
+         "nivel": 1,
+         "tripulacion": 8,
+         "loot": {
+             "oro": 250,
+             "madera": 80,
+             "comida": 50
+         }
+     },
+     {
+         "id": 2,
+         "nombre": "Isla del Naufragio",
+         "imagen": "./img/islas/isla-naufragio.png",
+         "dueno": null,
+         "tamano": "pequena",
+         "nivel": 2,
+         "tripulacion": 12,
+         "loot": {
+             "oro": 500,
+             "madera": 120,
+             "hierro": 40
+         }
+     },
+     {
+         "id": 3,
+         "nombre": "Isla Esmeralda",
+         "imagen": "./img/islas/isla-esmeralda.png",
+         "dueno": null,
+         "tamano": "mediana",
+         "nivel": 3,
+         "tripulacion": 20,
+         "loot": {
+             "oro": 900,
+             "esmeraldas": 15,
+             "comida": 150
+         }
+     },
+     {
+         "id": 4,
+         "nombre": "Isla del Corsario",
+         "imagen": "./img/islas/isla-corsario.png",
+         "dueno": null,
+         "tamano": "mediana",
+         "nivel": 4,
+         "tripulacion": 30,
+         "loot": {
+             "oro": 1500,
+             "madera": 300,
+             "hierro": 120,
+             "armas": 15
+         }
+     },
+     {
+         "id": 5,
+         "nombre": "Isla del Kraken",
+         "imagen": "./img/islas/isla-kraken.png",
+         "dueno": null,
+         "tamano": "grande",
+         "nivel": 5,
+         "tripulacion": 45,
+         "loot": {
+             "oro": 3000,
+             "perlas": 30,
+             "hierro": 250,
+             "comida": 300
+         }
+     },
+     {
+         "id": 6,
+         "nombre": "Isla de los Condenados",
+         "imagen": "./img/islas/isla-condenados.png",
+         "dueno": null,
+         "tamano": "grande",
+         "nivel": 6,
+         "tripulacion": 60,
+         "loot": {
+             "oro": 5000,
+             "joyas": 20,
+             "armas": 40,
+             "hierro": 400
+         }
+     },
+     {
+         "id": 7,
+         "nombre": "Isla del Holandés",
+         "imagen": "./img/islas/isla-holandes.png",
+         "dueno": null,
+         "tamano": "enorme",
+         "nivel": 8,
+         "tripulacion": 100,
+         "loot": {
+             "oro": 10000,
+             "perlas": 80,
+             "joyas": 50,
+             "armas": 100,
+             "hierro": 800
+         }
+     },
+     {
+         "id": 8,
+         "nombre": "Isla del Perla Negra",
+         "imagen": "./img/islas/isla-perla-negra.png",
+         "dueno": null,
+         "tamano": "enorme",
+         "nivel": 10,
+         "tripulacion": 150,
+         "loot": {
+             "oro": 20000,
+             "joyas": 100,
+             "perlas": 150,
+             "armas": 200,
+             "madera": 1000
+         }
+     }
+]

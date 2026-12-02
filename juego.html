@@ -9,45 +9,54 @@
     <title>Juego | TLS</title>
     <style>
         body {
-            background-image: url("MapaPirata.jpg");
-            background-repeat: no-repeat;
-            background-size: cover;
+            min-height: 100vh;
+            margin: 0;
+            background:
+                linear-gradient(180deg, rgba(3, 20, 32, .12), rgba(3, 20, 32, .72)),
+                url("MapaPirata.jpg") center / cover fixed no-repeat;
             display: flex;
             flex-direction: column;
-            justify-content: center;
             align-items: center;
-            gap: 20px;
-
+            gap: 18px;
+            color: #fff;
+            font-family: Georgia, "Times New Roman", serif;
         }
 
         .navbar {
-            background-image: url(fondoNavbar.jpeg);
-            background-size: cover;
-            background-position: center;
+            background:
+                linear-gradient(90deg, rgba(3, 20, 32, .96), rgba(13, 100, 113, .86)),
+                url(fondoNavbar.jpeg) center / cover;
             width: 100%;
-            height: 60px;
+            min-height: 64px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 20px;
+            padding: 10px clamp(16px, 4vw, 40px);
             box-sizing: border-box;
+            border-bottom: 1px solid rgba(242, 198, 109, .38);
+            box-shadow: 0 8px 25px rgba(2, 20, 31, .28);
         }
 
         .main-content {
-            flex: 1;
+            width: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
+            padding: 8px 20px 20px;
             box-sizing: border-box;
         }
 
         .canvas {
             display: block;
-            width: min(90vw, 800px);
+            width: min(calc(100vw - 40px), 900px);
             height: auto;
-            border: 2px solid black;
-            background: blue;
+            aspect-ratio: 3 / 2;
+            border: 4px solid rgba(242, 198, 109, .8);
+            border-radius: 12px;
+            background: #08778a;
+            box-shadow: 0 18px 45px rgba(2, 20, 31, .48);
+            image-rendering: auto;
+            touch-action: none;
         }
 
         .navbar-brand {
@@ -66,12 +75,13 @@
         .navbar-links a {
             color: white;
             text-decoration: none;
-            padding: 8px 10px;
-            border-radius: 4px;
+            padding: 9px 12px;
+            border-radius: 999px;
+            transition: background .2s ease;
         }
 
         .navbar-links a:hover {
-            background: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, .16);
         }
 
         @media (max-width: 600px) {
@@ -86,32 +96,95 @@
                 justify-content: center;
                 margin-top: 8px;
             }
+
+            .contenedor-barco {
+                width: calc(100% - 24px);
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+                padding: 12px 8px;
+            }
+
+            .hud-value {
+                font-size: 1rem;
+            }
+
+            .main-content {
+                padding: 8px 12px 16px;
+            }
+
+            .canvas {
+                width: 100%;
+                min-height: 280px;
+                aspect-ratio: 4 / 3;
+            }
         }
 
 
 
-        .contenedor-barco{
-            width: min(90vw, 800px);
-            height: 100px;
-            background-color: bisque;
-            z-index: 2;
-            border: 2px solid #000;
+        .contenedor-barco {
+            width: min(90vw, 900px);
+            min-height: 82px;
+            margin-top: 2px;
+            padding: 14px 18px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            align-items: center;
+            gap: 14px;
+            background: linear-gradient(145deg, rgba(255, 248, 226, .96), rgba(218, 194, 147, .92));
+            color: #071d2c;
+            border: 1px solid rgba(242, 198, 109, .8);
+            border-radius: 14px;
             box-sizing: border-box;
+            box-shadow: 0 14px 35px rgba(2, 20, 31, .34);
         }
 
+        .hud-item {
+            text-align: center;
+        }
+
+        .hud-label {
+            display: block;
+            margin-bottom: 4px;
+            color: #52636f;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: .72rem;
+            font-weight: bold;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .hud-value {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .game-status {
+            width: min(90vw, 900px);
+            min-height: 44px;
+            margin: -8px 0 -10px;
+            padding: 10px 16px;
+            border: 1px solid rgba(242, 198, 109, .45);
+            border-radius: 10px;
+            background: rgba(3, 20, 32, .82);
+            color: #ffe3a3;
+            font-family: Arial, Helvetica, sans-serif;
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
 
         .footer {  
-            background-image: url(fondoNavbar.jpeg);
-            background-size: cover;
-            background-position: center;
+            background:
+                linear-gradient(90deg, rgba(3, 20, 32, .96), rgba(13, 100, 113, .88)),
+                url(fondoNavbar.jpeg) center / cover;
             width: 100%;
-            height: 60px;
+            min-height: 60px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 0 20px;
+            justify-content: center;
+            padding: 12px 20px;
             box-sizing: border-box;
             margin-top: auto;
+            border-top: 1px solid rgba(242, 198, 109, .38);
         }
 
         .pf {
@@ -120,6 +193,7 @@
             text-decoration: none;
             text-transform: uppercase;
             letter-spacing: 1px;
+            text-align: center;
         }
     </style>
 </head>
@@ -133,12 +207,31 @@
         </div>
     </nav>
 
-    <div class="contenedor-barco">
+    <div class="contenedor-barco" aria-label="Estado de la nave">
+        <div class="hud-item">
+            <span class="hud-label">Vida</span>
+            <span class="hud-value" id="life-value">100%</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Munición</span>
+            <span class="hud-value" id="ammo-value">100</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Tripulación</span>
+            <span class="hud-value" id="crew-value">20</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Oro</span>
+            <span class="hud-value" id="gold-value">0</span>
+        </div>
+    </div>
 
+    <div class="game-status" id="game-status" role="status" aria-live="polite">
+        Acerca tu barco a una isla y presiona E para conquistarla.
     </div>
 
     <div class="main-content">
-        <canvas class="canvas" id="canvas" width="auto" height="auto"></canvas>
+        <canvas class="canvas" id="canvas" width="900" height="600" aria-label="Mapa del juego de The Last Stand"></canvas>
     </div>
 
     <footer class="footer">
@@ -149,19 +242,13 @@
         const canvas = document.getElementById("canvas");
         const ctx = canvas.getContext("2d");
 
-        const life = 100;
-        const balas = 100;
-        const hombres = 20;
-
-        function resizeCanvas() {
-            const maxWidth = Math.min(window.innerWidth * 0.9, 800);
-            const maxHeight = Math.min(window.innerHeight * 0.7, 600);
-            canvas.width = maxWidth;
-            canvas.height = maxHeight;
-        }
-
-        resizeCanvas();
-        window.addEventListener("resize", resizeCanvas);
+        let life = 100;
+        let balas = 100;
+        let hombres = 20;
+        let oro = 0;
+        let islands = [];
+        let nearestIsland = null;
+        let lastStatus = "";
 
         const shipImage = new Image();
         shipImage.src = "barco.png";
@@ -174,6 +261,27 @@
             speed: 5,
         };
 
+        function resizeCanvas() {
+            const widthMargin = window.innerWidth <= 600 ? 24 : window.innerWidth * 0.1;
+            const maxWidth = Math.min(window.innerWidth - widthMargin, 900);
+            const oldWidth = canvas.width;
+            const oldHeight = canvas.height;
+            canvas.width = maxWidth;
+            const preferredHeight = window.innerWidth <= 600
+                ? maxWidth * .75
+                : maxWidth * (2 / 3);
+            canvas.height = Math.max(window.innerWidth <= 600 ? 280 : 360, preferredHeight);
+
+            ship.x = Math.min(canvas.width - ship.width, ship.x + (canvas.width - oldWidth) / 2);
+            ship.y = Math.min(canvas.height - ship.height, ship.y + (canvas.height - oldHeight));
+        }
+
+        resizeCanvas();
+        window.addEventListener("resize", () => {
+            resizeCanvas();
+            positionIslands();
+        });
+
         const shootDirection = { x: 0, y: -1 };
         const bullets = [];
         const shootCooldown = 5000; // milisegundos entre disparos
@@ -184,6 +292,105 @@
             ArrowLeft: false,
             ArrowRight: false,
         };
+
+        const islandPositions = [
+            [.12, .18], [.31, .12], [.52, .22], [.74, .14],
+            [.88, .38], [.68, .48], [.38, .52], [.16, .44],
+        ];
+
+        function setStatus(message) {
+            lastStatus = message;
+            document.getElementById("game-status").textContent = message;
+        }
+
+        function updateHud() {
+            document.getElementById("life-value").textContent = `${life}%`;
+            document.getElementById("ammo-value").textContent = balas;
+            document.getElementById("crew-value").textContent = hombres;
+            document.getElementById("gold-value").textContent = oro;
+        }
+
+        async function loadIslands() {
+            try {
+                const response = await fetch("./Utils/islas.json");
+                if (!response.ok) throw new Error("No se pudo cargar islas.json");
+                const savedData = JSON.parse(localStorage.getItem("tls-islas") || "null");
+                const savedProgress = JSON.parse(localStorage.getItem("tls-progreso") || "null");
+                const loadedIslands = await response.json();
+
+                islands = loadedIslands.map((isla, index) => ({
+                    ...isla,
+                    dueno: savedData?.[isla.id] ?? isla.dueno,
+                    x: 0,
+                    y: 0,
+                    width: 74,
+                    height: 74,
+                    nx: islandPositions[index][0],
+                    ny: islandPositions[index][1],
+                }));
+
+                if (savedProgress) {
+                    hombres = savedProgress.tripulacion ?? hombres;
+                    oro = savedProgress.oro ?? oro;
+                    life = savedProgress.vida ?? life;
+                    balas = savedProgress.municion ?? balas;
+                }
+
+                positionIslands();
+                updateHud();
+                setStatus("Islas cargadas. Acerca tu barco y presiona E.");
+            } catch (error) {
+                console.error(error);
+                setStatus("No se pudieron cargar las islas.");
+            }
+        }
+
+        function positionIslands() {
+            islands.forEach((isla) => {
+                isla.x = isla.nx * canvas.width - isla.width / 2;
+                isla.y = isla.ny * canvas.height - isla.height / 2;
+            });
+        }
+
+        function saveProgress() {
+            const islandOwners = {};
+            islands.forEach((isla) => {
+                islandOwners[isla.id] = isla.dueno;
+            });
+            localStorage.setItem("tls-islas", JSON.stringify(islandOwners));
+            localStorage.setItem("tls-progreso", JSON.stringify({
+                tripulacion: hombres,
+                oro,
+                vida: life,
+                municion: balas,
+            }));
+        }
+
+        function conquerNearestIsland() {
+            if (!nearestIsland) {
+                setStatus("No hay ninguna isla cerca.");
+                return;
+            }
+
+            if (nearestIsland.dueno === "Jugador") {
+                setStatus(`${nearestIsland.nombre} ya está bajo tu mando.`);
+                return;
+            }
+
+            if (hombres < nearestIsland.tripulacion) {
+                setStatus(`Necesitas ${nearestIsland.tripulacion} tripulantes para conquistar ${nearestIsland.nombre}.`);
+                return;
+            }
+
+            nearestIsland.dueno = "Jugador";
+            oro += nearestIsland.loot.oro || 0;
+            hombres += 5;
+            life = Math.min(100, life + 10);
+            balas = Math.min(100, balas + 25);
+            saveProgress();
+            updateHud();
+            setStatus(`¡Conquistaste ${nearestIsland.nombre}! +${nearestIsland.loot.oro || 0} oro.`);
+        }
 
         window.addEventListener("keydown", (event) => {
             const key = event.key;
@@ -210,7 +417,7 @@
                     shootDirection.y = 0;
                     break;
                 case "t":
-                    if (Date.now() >= nextShootTime) {
+                    if (Date.now() >= nextShootTime && balas > 0) {
                         bullets.push({
                             x: ship.x + ship.width / 2 - 5,
                             y: ship.y + ship.height / 2 - 5,
@@ -218,8 +425,13 @@
                             vy: shootDirection.y * 8,
                             size: 10,
                         });
+                        balas -= 1;
+                        document.getElementById("ammo-value").textContent = balas;
                         nextShootTime = Date.now() + shootCooldown;
                     }
+                    break;
+                case "e":
+                    conquerNearestIsland();
                     break;
             }
         });
@@ -238,6 +450,22 @@
 
             ship.x = Math.max(0, Math.min(canvas.width - ship.width, ship.x));
             ship.y = Math.max(0, Math.min(canvas.height - ship.height, ship.y));
+
+            nearestIsland = null;
+            let nearestDistance = 92;
+
+            islands.forEach((isla) => {
+                const shipCenterX = ship.x + ship.width / 2;
+                const shipCenterY = ship.y + ship.height / 2;
+                const islandCenterX = isla.x + isla.width / 2;
+                const islandCenterY = isla.y + isla.height / 2;
+                const distance = Math.hypot(shipCenterX - islandCenterX, shipCenterY - islandCenterY);
+
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestIsland = isla;
+                }
+            });
 
             for (const bullet of bullets) {
                 bullet.x += bullet.vx;
@@ -258,8 +486,67 @@
         }
 
         function draw() {
-            ctx.fillStyle = "blue";
+            const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            ocean.addColorStop(0, "#55bed0");
+            ocean.addColorStop(.55, "#16829a");
+            ocean.addColorStop(1, "#09566d");
+            ctx.fillStyle = ocean;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "rgba(255, 255, 255, .18)";
+            ctx.lineWidth = 2;
+            for (let y = 40; y < canvas.height; y += 80) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.quadraticCurveTo(canvas.width * .25, y - 18, canvas.width * .5, y);
+                ctx.quadraticCurveTo(canvas.width * .75, y + 18, canvas.width, y);
+                ctx.stroke();
+            }
+
+            islands.forEach((isla) => {
+                const centerX = isla.x + isla.width / 2;
+                const centerY = isla.y + isla.height / 2;
+                const conquered = isla.dueno === "Jugador";
+
+                if (nearestIsland === isla) {
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, isla.width * .67, 0, Math.PI * 2);
+                    ctx.strokeStyle = "#ffe3a3";
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([8, 6]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY, isla.width * .48, isla.height * .38, -.1, 0, Math.PI * 2);
+                ctx.fillStyle = conquered ? "#b58a45" : "#d6bd72";
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = conquered ? "#6ed6a4" : "#7a5a2d";
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(centerX - 5, centerY + 5);
+                ctx.lineTo(centerX - 18, centerY - 25);
+                ctx.lineTo(centerX + 12, centerY - 10);
+                ctx.closePath();
+                ctx.fillStyle = "#3d8b57";
+                ctx.fill();
+
+                ctx.fillStyle = "#fff";
+                ctx.strokeStyle = "rgba(3, 20, 32, .85)";
+                ctx.lineWidth = 4;
+                ctx.font = "bold 12px Arial";
+                ctx.textAlign = "center";
+                ctx.strokeText(isla.nombre, centerX, centerY + isla.height * .58);
+                ctx.fillText(isla.nombre, centerX, centerY + isla.height * .58);
+                ctx.textAlign = "start";
+
+                ctx.fillStyle = conquered ? "#8fffc1" : "#ffe3a3";
+                ctx.font = "11px Arial";
+                ctx.fillText(conquered ? "CONQUISTADA" : `Nv. ${isla.nivel}`, centerX - 32, centerY + isla.height * .72);
+            });
 
             if (shipImage.complete) {
                 ctx.drawImage(shipImage, ship.x, ship.y, ship.width, ship.height);
@@ -275,22 +562,29 @@
                 ctx.fill();
             }
 
-            ctx.fillStyle = "white";
-            ctx.font = "16px Arial";
-            ctx.fillText("Flechas: mover nave", 10, 22);
-            ctx.fillText("W/A/S/D: dirección de disparo", 10, 44);
-            ctx.fillText("T: disparar", 10, 66);
+            const controlsWidth = Math.min(235, canvas.width - 20);
+            ctx.fillStyle = "rgba(3, 20, 32, .78)";
+            ctx.beginPath();
+            ctx.roundRect(10, 10, controlsWidth, 118, 10);
+            ctx.fill();
+
+            ctx.fillStyle = "#fff";
+            ctx.font = "14px Arial";
+            ctx.fillText("Flechas: mover nave", 22, 34);
+            ctx.fillText("W/A/S/D: dirección", 22, 56);
+            ctx.fillText("T: disparar", 22, 78);
+            ctx.fillText("E: conquistar isla cercana", 22, 100);
 
             const cooldownRemaining = Math.max(0, nextShootTime - Date.now());
             if (cooldownRemaining > 0) {
                 const seconds = (cooldownRemaining / 1000).toFixed(1);
                 ctx.fillStyle = "red";
                 ctx.font = "18px Arial";
-                ctx.fillText(`Recargando... ${seconds}s`, 10, 96);
+                ctx.fillText(`Recargando... ${seconds}s`, 22, 148);
             } else {
                 ctx.fillStyle = "lime";
                 ctx.font = "18px Arial";
-                ctx.fillText("Recarga lista - puedes disparar", 10, 96);
+                ctx.fillText("Recarga lista", 22, 148);
             }
         }
 
@@ -300,6 +594,7 @@
             requestAnimationFrame(gameLoop);
         }
 
+        loadIslands();
         requestAnimationFrame(gameLoop);
     </script>
 
