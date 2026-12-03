@@ -6,232 +6,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="logoTLS.png">
-    <title>Juego | TLS</title>
-    <style>
-        body {
-            min-height: 100vh;
-            margin: 0;
-            background:
-                linear-gradient(180deg, rgba(3, 20, 32, .12), rgba(3, 20, 32, .72)),
-                url("MapaPirata.jpg") center / cover fixed no-repeat;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 18px;
-            color: #fff;
-            font-family: Georgia, "Times New Roman", serif;
-        }
-
-        .navbar {
-            background:
-                linear-gradient(90deg, rgba(3, 20, 32, .96), rgba(13, 100, 113, .86)),
-                url(fondoNavbar.jpeg) center / cover;
-            width: 100%;
-            min-height: 64px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px clamp(16px, 4vw, 40px);
-            box-sizing: border-box;
-            border-bottom: 1px solid rgba(242, 198, 109, .38);
-            box-shadow: 0 8px 25px rgba(2, 20, 31, .28);
-        }
-
-        .main-content {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 8px 20px 20px;
-            box-sizing: border-box;
-        }
-
-        .canvas {
-            display: block;
-            width: min(calc(100vw - 40px), 900px);
-            height: auto;
-            aspect-ratio: 3 / 2;
-            border: 4px solid rgba(242, 198, 109, .8);
-            border-radius: 12px;
-            background: #08778a;
-            box-shadow: 0 18px 45px rgba(2, 20, 31, .48);
-            image-rendering: auto;
-            touch-action: none;
-        }
-
-        .navbar-brand {
-            color: rgb(255, 255, 255);
-            font-weight: bold;
-            text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .navbar-links {
-            display: flex;
-            gap: 16px;
-        }
-
-        .navbar-links a {
-            color: white;
-            text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 999px;
-            transition: background .2s ease;
-        }
-
-        .navbar-links a:hover {
-            background: rgba(255, 255, 255, .16);
-        }
-
-        @media (max-width: 600px) {
-            .navbar {
-                flex-direction: column;
-                height: auto;
-                padding: 12px 20px;
-            }
-
-            .navbar-links {
-                flex-wrap: wrap;
-                justify-content: center;
-                margin-top: 8px;
-            }
-
-            .contenedor-barco {
-                width: calc(100% - 24px);
-                grid-template-columns: repeat(2, 1fr);
-                gap: 6px;
-                padding: 12px 8px;
-            }
-
-            .hud-value {
-                font-size: 1rem;
-            }
-
-            .main-content {
-                padding: 8px 12px 16px;
-            }
-
-            .canvas {
-                width: 100%;
-                min-height: 280px;
-                aspect-ratio: 4 / 3;
-            }
-        }
-
-
-
-        .contenedor-barco {
-            width: min(90vw, 900px);
-            min-height: 82px;
-            margin-top: 2px;
-            padding: 14px 18px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            align-items: center;
-            gap: 14px;
-            background: linear-gradient(145deg, rgba(255, 248, 226, .96), rgba(218, 194, 147, .92));
-            color: #071d2c;
-            border: 1px solid rgba(242, 198, 109, .8);
-            border-radius: 14px;
-            box-sizing: border-box;
-            box-shadow: 0 14px 35px rgba(2, 20, 31, .34);
-        }
-
-        .hud-item {
-            text-align: center;
-        }
-
-        .hud-label {
-            display: block;
-            margin-bottom: 4px;
-            color: #52636f;
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: .72rem;
-            font-weight: bold;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-        }
-
-        .hud-value {
-            font-size: 1.25rem;
-            font-weight: bold;
-        }
-
-        .game-status {
-            width: min(90vw, 900px);
-            min-height: 44px;
-            margin: -8px 0 -10px;
-            padding: 10px 16px;
-            border: 1px solid rgba(242, 198, 109, .45);
-            border-radius: 10px;
-            background: rgba(3, 20, 32, .82);
-            color: #ffe3a3;
-            font-family: Arial, Helvetica, sans-serif;
-            text-align: center;
-            backdrop-filter: blur(8px);
-        }
-
-        .footer {  
-            background:
-                linear-gradient(90deg, rgba(3, 20, 32, .96), rgba(13, 100, 113, .88)),
-                url(fondoNavbar.jpeg) center / cover;
-            width: 100%;
-            min-height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 12px 20px;
-            box-sizing: border-box;
-            margin-top: auto;
-            border-top: 1px solid rgba(242, 198, 109, .38);
-        }
-
-        .pf {
-            color: rgb(255, 255, 255);
-            font-weight: bold;
-            text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            text-align: center;
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
+    <title>Juego|TLS</title>
 </head>
 
-<body>
-    <nav class="navbar" role="navigation" aria-label="Menú principal">
-        <a class="navbar-brand" href="index.html">The Last Stand</a>
-        <div class="navbar-links">
-            <a href="index.html">Inicio</a>
-            <a href="contacto.html">Contacto</a>
-        </div>
-    </nav>
-
-    <div class="contenedor-barco" aria-label="Estado de la nave">
-        <div class="hud-item">
-            <span class="hud-label">Vida</span>
-            <span class="hud-value" id="life-value">100%</span>
-        </div>
-        <div class="hud-item">
-            <span class="hud-label">Munición</span>
-            <span class="hud-value" id="ammo-value">100</span>
-        </div>
-        <div class="hud-item">
-            <span class="hud-label">Tripulación</span>
-            <span class="hud-value" id="crew-value">20</span>
-        </div>
-        <div class="hud-item">
-            <span class="hud-label">Oro</span>
-            <span class="hud-value" id="gold-value">0</span>
-        </div>
-    </div>
-
-    <div class="game-status" id="game-status" role="status" aria-live="polite">
-        Acerca tu barco a una isla y presiona E para conquistarla.
-    </div>
-
+<body class="game-page">
     <div class="main-content">
-        <canvas class="canvas" id="canvas" width="900" height="600" aria-label="Mapa del juego de The Last Stand"></canvas>
+        <div class="game-frame">
+            <header class="game-topbar">
+                <div class="contenedor-barco" aria-label="Estado de la nave">
+                    <div class="hud-item">
+                        <span class="hud-icon vida-icon" aria-hidden="true"></span>
+                        <span class="hud-value" id="life-value">100%</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-icon municion-icon" aria-hidden="true"></span>
+                        <span class="hud-value" id="ammo-value">100</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-icon tripulacion-icon" aria-hidden="true"></span>
+                        <span class="hud-value" id="crew-value">20</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-icon oro-icon" aria-hidden="true"></span>
+                        <span class="hud-value" id="gold-value">0</span>
+                    </div>
+                </div>
+
+                <a class="game-title" href="index.html" aria-label="Volver al inicio">
+                    <span>☠</span>
+                    <strong>The Last Stand</strong>
+                </a>
+
+                <div class="game-status" id="game-status" role="status" aria-live="polite">
+                    Acerca tu barco a una isla y presiona E para conquistarla.
+                </div>
+            </header>
+
+            <canvas class="canvas" id="canvas" width="1200" height="800" aria-label="Mapa del juego de The Last Stand"></canvas>
+
+            <aside class="controls-panel" aria-label="Controles del juego">
+                <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Mover nave</span>
+                <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Dirección</span>
+                <span><kbd>T</kbd> Disparar</span>
+                <span><kbd>E</kbd> Conquistar isla</span>
+            </aside>
+
+            <div class="action-buttons" aria-label="Acciones rápidas">
+                <button class="action-button action-shoot" type="button" id="shoot-button" aria-label="Disparar">T</button>
+                <button class="action-button action-conquer" type="button" id="conquer-button" aria-label="Conquistar isla">E</button>
+            </div>
+
+            <a class="back-button" href="index.html" aria-label="Volver al inicio">← Inicio</a>
+        </div>
     </div>
 
     <footer class="footer">
@@ -252,25 +79,34 @@
 
         const shipImage = new Image();
         shipImage.src = "barco.png";
+        const oceanImage = new Image();
+        oceanImage.src = "MarDeFondo.jpeg";
+
+        const islandImageNames = [
+            "isla-calavera.png",
+            "isla-naufragio.png",
+            "isla-esmeralda.png",
+            "isla-corsario.png",
+            "isla-kraken.png",
+            "isla-condenados.png",
+            "isla-holandes.png",
+            "isla-perla-negra.png",
+        ];
 
         const ship = {
             x: canvas.width / 2 - 40,
             y: canvas.height - 120,
-            width: 80,
-            height: 80,
+            width: 110,
+            height: 110,
             speed: 5,
         };
 
         function resizeCanvas() {
-            const widthMargin = window.innerWidth <= 600 ? 24 : window.innerWidth * 0.1;
-            const maxWidth = Math.min(window.innerWidth - widthMargin, 900);
             const oldWidth = canvas.width;
             const oldHeight = canvas.height;
-            canvas.width = maxWidth;
-            const preferredHeight = window.innerWidth <= 600
-                ? maxWidth * .75
-                : maxWidth * (2 / 3);
-            canvas.height = Math.max(window.innerWidth <= 600 ? 280 : 360, preferredHeight);
+            canvas.width = Math.max(700, window.innerWidth);
+            const topbarHeight = window.innerWidth <= 600 ? 160 : 82;
+            canvas.height = Math.max(460, window.innerHeight - topbarHeight);
 
             ship.x = Math.min(canvas.width - ship.width, ship.x + (canvas.width - oldWidth) / 2);
             ship.y = Math.min(canvas.height - ship.height, ship.y + (canvas.height - oldHeight));
@@ -323,11 +159,15 @@
                     dueno: savedData?.[isla.id] ?? isla.dueno,
                     x: 0,
                     y: 0,
-                    width: 74,
-                    height: 74,
+                    width: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
+                    height: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
                     nx: islandPositions[index][0],
                     ny: islandPositions[index][1],
+                    image: new Image(),
                 }));
+                islands.forEach((isla, index) => {
+                    isla.image.src = `src/Islas/${islandImageNames[index]}`;
+                });
 
                 if (savedProgress) {
                     hombres = savedProgress.tripulacion ?? hombres;
@@ -392,6 +232,24 @@
             setStatus(`¡Conquistaste ${nearestIsland.nombre}! +${nearestIsland.loot.oro || 0} oro.`);
         }
 
+        function shootBullet() {
+            if (Date.now() >= nextShootTime && balas > 0) {
+                bullets.push({
+                    x: ship.x + ship.width / 2 - 5,
+                    y: ship.y + ship.height / 2 - 5,
+                    vx: shootDirection.x * 8,
+                    vy: shootDirection.y * 8,
+                    size: 10,
+                });
+                balas -= 1;
+                document.getElementById("ammo-value").textContent = balas;
+                nextShootTime = Date.now() + shootCooldown;
+            }
+        }
+
+        document.getElementById("shoot-button").addEventListener("click", shootBullet);
+        document.getElementById("conquer-button").addEventListener("click", conquerNearestIsland);
+
         window.addEventListener("keydown", (event) => {
             const key = event.key;
 
@@ -417,18 +275,7 @@
                     shootDirection.y = 0;
                     break;
                 case "t":
-                    if (Date.now() >= nextShootTime && balas > 0) {
-                        bullets.push({
-                            x: ship.x + ship.width / 2 - 5,
-                            y: ship.y + ship.height / 2 - 5,
-                            vx: shootDirection.x * 8,
-                            vy: shootDirection.y * 8,
-                            size: 10,
-                        });
-                        balas -= 1;
-                        document.getElementById("ammo-value").textContent = balas;
-                        nextShootTime = Date.now() + shootCooldown;
-                    }
+                    shootBullet();
                     break;
                 case "e":
                     conquerNearestIsland();
@@ -486,22 +333,19 @@
         }
 
         function draw() {
-            const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            ocean.addColorStop(0, "#55bed0");
-            ocean.addColorStop(.55, "#16829a");
-            ocean.addColorStop(1, "#09566d");
-            ctx.fillStyle = ocean;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.strokeStyle = "rgba(255, 255, 255, .18)";
-            ctx.lineWidth = 2;
-            for (let y = 40; y < canvas.height; y += 80) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.quadraticCurveTo(canvas.width * .25, y - 18, canvas.width * .5, y);
-                ctx.quadraticCurveTo(canvas.width * .75, y + 18, canvas.width, y);
-                ctx.stroke();
+            if (oceanImage.complete) {
+                ctx.drawImage(oceanImage, 0, 0, canvas.width, canvas.height);
+            } else {
+                const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                ocean.addColorStop(0, "#55bed0");
+                ocean.addColorStop(.55, "#16829a");
+                ocean.addColorStop(1, "#09566d");
+                ctx.fillStyle = ocean;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
+
+            ctx.fillStyle = "rgba(255,255,255,.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             islands.forEach((isla) => {
                 const centerX = isla.x + isla.width / 2;
@@ -510,7 +354,7 @@
 
                 if (nearestIsland === isla) {
                     ctx.beginPath();
-                    ctx.arc(centerX, centerY, isla.width * .67, 0, Math.PI * 2);
+                    ctx.arc(centerX, centerY, isla.width * .58, 0, Math.PI * 2);
                     ctx.strokeStyle = "#ffe3a3";
                     ctx.lineWidth = 3;
                     ctx.setLineDash([8, 6]);
@@ -518,34 +362,35 @@
                     ctx.setLineDash([]);
                 }
 
+                if (isla.image.complete) {
+                    ctx.drawImage(isla.image, isla.x, isla.y, isla.width, isla.height);
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(centerX, centerY, isla.width * .48, isla.height * .38, -.1, 0, Math.PI * 2);
+                    ctx.fillStyle = conquered ? "#b58a45" : "#d6bd72";
+                    ctx.fill();
+                }
+
+                const labelY = isla.y + isla.height + 18;
+                ctx.fillStyle = "rgba(79, 47, 26, .94)";
                 ctx.beginPath();
-                ctx.ellipse(centerX, centerY, isla.width * .48, isla.height * .38, -.1, 0, Math.PI * 2);
-                ctx.fillStyle = conquered ? "#b58a45" : "#d6bd72";
+                ctx.roundRect(centerX - 82, labelY - 25, 164, 50, 7);
                 ctx.fill();
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = conquered ? "#6ed6a4" : "#7a5a2d";
+                ctx.strokeStyle = "#d3ae67";
+                ctx.lineWidth = 2;
                 ctx.stroke();
 
-                ctx.beginPath();
-                ctx.moveTo(centerX - 5, centerY + 5);
-                ctx.lineTo(centerX - 18, centerY - 25);
-                ctx.lineTo(centerX + 12, centerY - 10);
-                ctx.closePath();
-                ctx.fillStyle = "#3d8b57";
-                ctx.fill();
-
-                ctx.fillStyle = "#fff";
+                ctx.fillStyle = "#fff0bd";
                 ctx.strokeStyle = "rgba(3, 20, 32, .85)";
-                ctx.lineWidth = 4;
-                ctx.font = "bold 12px Arial";
+                ctx.lineWidth = 5;
+                ctx.font = "bold 15px Georgia";
                 ctx.textAlign = "center";
-                ctx.strokeText(isla.nombre, centerX, centerY + isla.height * .58);
-                ctx.fillText(isla.nombre, centerX, centerY + isla.height * .58);
+                ctx.strokeText(isla.nombre, centerX, labelY - 5);
+                ctx.fillText(isla.nombre, centerX, labelY - 5);
+                ctx.fillStyle = conquered ? "#91ffc0" : "#ffe3a3";
+                ctx.font = "bold 12px Arial";
+                ctx.fillText(conquered ? "CONQUISTADA" : `Nv. ${isla.nivel}`, centerX, labelY + 13);
                 ctx.textAlign = "start";
-
-                ctx.fillStyle = conquered ? "#8fffc1" : "#ffe3a3";
-                ctx.font = "11px Arial";
-                ctx.fillText(conquered ? "CONQUISTADA" : `Nv. ${isla.nivel}`, centerX - 32, centerY + isla.height * .72);
             });
 
             if (shipImage.complete) {
@@ -560,31 +405,6 @@
                 ctx.beginPath();
                 ctx.arc(bullet.x + bullet.size / 2, bullet.y + bullet.size / 2, bullet.size / 2, 0, Math.PI * 2);
                 ctx.fill();
-            }
-
-            const controlsWidth = Math.min(235, canvas.width - 20);
-            ctx.fillStyle = "rgba(3, 20, 32, .78)";
-            ctx.beginPath();
-            ctx.roundRect(10, 10, controlsWidth, 118, 10);
-            ctx.fill();
-
-            ctx.fillStyle = "#fff";
-            ctx.font = "14px Arial";
-            ctx.fillText("Flechas: mover nave", 22, 34);
-            ctx.fillText("W/A/S/D: dirección", 22, 56);
-            ctx.fillText("T: disparar", 22, 78);
-            ctx.fillText("E: conquistar isla cercana", 22, 100);
-
-            const cooldownRemaining = Math.max(0, nextShootTime - Date.now());
-            if (cooldownRemaining > 0) {
-                const seconds = (cooldownRemaining / 1000).toFixed(1);
-                ctx.fillStyle = "red";
-                ctx.font = "18px Arial";
-                ctx.fillText(`Recargando... ${seconds}s`, 22, 148);
-            } else {
-                ctx.fillStyle = "lime";
-                ctx.font = "18px Arial";
-                ctx.fillText("Recarga lista", 22, 148);
             }
         }
 
