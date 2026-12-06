@@ -71,11 +71,15 @@
 
         let life = 100;
         let balas = 100;
-        let hombres = 20;
+        let hombres = 25;
         let oro = 0;
         let islands = [];
+        let islandTemplates = [];
         let nearestIsland = null;
         let lastStatus = "";
+        const world = { cameraX: 0, cameraY: 0 };
+        const CHUNK_SIZE = 1000;
+        const generatedChunks = new Set();
 
         const shipImage = new Image();
         shipImage.src = "barco.png";
@@ -94,33 +98,27 @@
         ];
 
         const ship = {
-            x: canvas.width / 2 - 40,
-            y: canvas.height - 120,
+            x: 0,
+            y: 0,
             width: 110,
             height: 110,
             speed: 5,
         };
 
         function resizeCanvas() {
-            const oldWidth = canvas.width;
-            const oldHeight = canvas.height;
             canvas.width = Math.max(700, window.innerWidth);
             const topbarHeight = window.innerWidth <= 600 ? 160 : 82;
             canvas.height = Math.max(460, window.innerHeight - topbarHeight);
-
-            ship.x = Math.min(canvas.width - ship.width, ship.x + (canvas.width - oldWidth) / 2);
-            ship.y = Math.min(canvas.height - ship.height, ship.y + (canvas.height - oldHeight));
         }
 
         resizeCanvas();
         window.addEventListener("resize", () => {
             resizeCanvas();
-            positionIslands();
         });
 
         const shootDirection = { x: 0, y: -1 };
         const bullets = [];
-        const shootCooldown = 5000; // milisegundos entre disparos
+        const shootCooldown = 2000; // milisegundos entre disparos
         let nextShootTime = 0;
         const moveKeys = {
             ArrowUp: false,
@@ -129,10 +127,42 @@
             ArrowRight: false,
         };
 
-        const islandPositions = [
-            [.12, .18], [.31, .12], [.52, .22], [.74, .14],
-            [.88, .38], [.68, .48], [.38, .52], [.16, .44],
-        ];
+        function generateRandomIslandPositions(count) {
+            const positions = [];
+
+            while (positions.length < count) {
+                const position = [
+                    .12 + Math.random() * .76,
+                    .12 + Math.random() * .76,
+                ];
+                const tooClose = positions.some(([x, y]) =>
+                    Math.hypot(position[0] - x, position[1] - y) < .18
+                );
+
+                if (!tooClose) positions.push(position);
+            }
+
+            localStorage.setItem("tls-islas-posiciones", JSON.stringify(positions));
+            return positions;
+        }
+
+        function getIslandPositions(count) {
+            const savedPositions = JSON.parse(localStorage.getItem("tls-islas-posiciones") || "null");
+
+            if (
+                Array.isArray(savedPositions) &&
+                savedPositions.length === count &&
+                savedPositions.every((position) =>
+                    Array.isArray(position) &&
+                    position.length === 2 &&
+                    position.every((value) => Number.isFinite(value))
+                )
+            ) {
+                return savedPositions;
+            }
+
+            return generateRandomIslandPositions(count);
+        }
 
         function setStatus(message) {
             lastStatus = message;
@@ -153,16 +183,20 @@
                 const savedData = JSON.parse(localStorage.getItem("tls-islas") || "null");
                 const savedProgress = JSON.parse(localStorage.getItem("tls-progreso") || "null");
                 const loadedIslands = await response.json();
+                islandTemplates = loadedIslands;
+                const islandPositions = getIslandPositions(loadedIslands.length);
 
                 islands = loadedIslands.map((isla, index) => ({
                     ...isla,
                     dueno: savedData?.[isla.id] ?? isla.dueno,
-                    x: 0,
-                    y: 0,
                     width: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
                     height: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
-                    nx: islandPositions[index][0],
-                    ny: islandPositions[index][1],
+                    worldX: (islandPositions[index][0] - .5) * 1600,
+                    worldY: (islandPositions[index][1] - .5) * 1000,
+                    x: 0,
+                    y: 0,
+                    generated: false,
+                    imageIndex: index,
                     image: new Image(),
                 }));
                 islands.forEach((isla, index) => {
@@ -176,7 +210,7 @@
                     balas = savedProgress.municion ?? balas;
                 }
 
-                positionIslands();
+                generateNearbyChunks();
                 updateHud();
                 setStatus("Islas cargadas. Acerca tu barco y presiona E.");
             } catch (error) {
@@ -185,11 +219,61 @@
             }
         }
 
-        function positionIslands() {
-            islands.forEach((isla) => {
-                isla.x = isla.nx * canvas.width - isla.width / 2;
-                isla.y = isla.ny * canvas.height - isla.height / 2;
-            });
+        function hashWorldPosition(chunkX, chunkY, sample) {
+            let value = Math.imul(chunkX + 31, 374761393) + Math.imul(chunkY + 53, 668265263);
+            value = (value ^ Math.imul(sample + 97, 1274126177)) >>> 0;
+            value = Math.imul(value ^ (value >>> 13), 1274126177);
+            return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+        }
+
+        function generateChunk(chunkX, chunkY) {
+            const chunkKey = `${chunkX}:${chunkY}`;
+            if (generatedChunks.has(chunkKey) || islandTemplates.length === 0) return;
+            generatedChunks.add(chunkKey);
+
+            const islandCount = hashWorldPosition(chunkX, chunkY, 0) > .55 ? 2 : 1;
+            const savedData = JSON.parse(localStorage.getItem("tls-islas") || "null");
+
+            for (let sample = 0; sample < islandCount; sample++) {
+                const templateIndex = Math.floor(hashWorldPosition(chunkX, chunkY, sample + 10) * islandTemplates.length);
+                const template = islandTemplates[templateIndex];
+                const id = `world-${chunkX}-${chunkY}-${sample}`;
+                const worldX = chunkX * CHUNK_SIZE + 180 + hashWorldPosition(chunkX, chunkY, sample + 20) * (CHUNK_SIZE - 360);
+                const worldY = chunkY * CHUNK_SIZE + 180 + hashWorldPosition(chunkX, chunkY, sample + 30) * (CHUNK_SIZE - 360);
+
+                const tooCloseToExistingIsland = islands.some((isla) =>
+                    Math.hypot(isla.worldX - worldX, isla.worldY - worldY) < 220
+                );
+                if (tooCloseToExistingIsland) continue;
+
+                islands.push({
+                    ...template,
+                    id,
+                    dueno: savedData?.[id] ?? null,
+                    width: template.tamano === "enorme" ? 150 : template.tamano === "grande" ? 135 : 118,
+                    height: template.tamano === "enorme" ? 150 : template.tamano === "grande" ? 135 : 118,
+                    worldX,
+                    worldY,
+                    x: 0,
+                    y: 0,
+                    generated: true,
+                    imageIndex: templateIndex,
+                    image: new Image(),
+                });
+                islands[islands.length - 1].image.src = `src/Islas/${islandImageNames[templateIndex]}`;
+            }
+        }
+
+        function generateNearbyChunks() {
+            const shipChunkX = Math.floor(ship.x / CHUNK_SIZE);
+            const shipChunkY = Math.floor(ship.y / CHUNK_SIZE);
+
+            for (let chunkY = shipChunkY - 1; chunkY <= shipChunkY + 1; chunkY++) {
+                for (let chunkX = shipChunkX - 1; chunkX <= shipChunkX + 1; chunkX++) {
+                    generateChunk(chunkX, chunkY);
+                }
+            }
+
         }
 
         function saveProgress() {
@@ -295,8 +379,10 @@
             if (moveKeys.ArrowLeft) ship.x -= ship.speed;
             if (moveKeys.ArrowRight) ship.x += ship.speed;
 
-            ship.x = Math.max(0, Math.min(canvas.width - ship.width, ship.x));
-            ship.y = Math.max(0, Math.min(canvas.height - ship.height, ship.y));
+            generateNearbyChunks();
+
+            world.cameraX = ship.x + ship.width / 2 - canvas.width / 2;
+            world.cameraY = ship.y + ship.height / 2 - canvas.height / 2;
 
             nearestIsland = null;
             let nearestDistance = 92;
@@ -304,8 +390,8 @@
             islands.forEach((isla) => {
                 const shipCenterX = ship.x + ship.width / 2;
                 const shipCenterY = ship.y + ship.height / 2;
-                const islandCenterX = isla.x + isla.width / 2;
-                const islandCenterY = isla.y + isla.height / 2;
+                const islandCenterX = isla.worldX;
+                const islandCenterY = isla.worldY;
                 const distance = Math.hypot(shipCenterX - islandCenterX, shipCenterY - islandCenterY);
 
                 if (distance < nearestDistance) {
@@ -322,10 +408,10 @@
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const bullet = bullets[i];
                 if (
-                    bullet.x < -bullet.size ||
-                    bullet.x > canvas.width + bullet.size ||
-                    bullet.y < -bullet.size ||
-                    bullet.y > canvas.height + bullet.size
+                    Math.hypot(
+                        bullet.x - (ship.x + ship.width / 2),
+                        bullet.y - (ship.y + ship.height / 2)
+                    ) > 2500
                 ) {
                     bullets.splice(i, 1);
                 }
@@ -348,8 +434,19 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             islands.forEach((isla) => {
-                const centerX = isla.x + isla.width / 2;
-                const centerY = isla.y + isla.height / 2;
+                const centerX = isla.worldX - world.cameraX;
+                const centerY = isla.worldY - world.cameraY;
+                isla.x = centerX - isla.width / 2;
+                isla.y = centerY - isla.height / 2;
+
+                if (
+                    centerX < -isla.width ||
+                    centerX > canvas.width + isla.width ||
+                    centerY < -isla.height ||
+                    centerY > canvas.height + isla.height
+                ) {
+                    return;
+                }
                 const conquered = isla.dueno === "Jugador";
 
                 if (nearestIsland === isla) {
@@ -393,17 +490,26 @@
                 ctx.textAlign = "start";
             });
 
+            const shipScreenX = ship.x - world.cameraX;
+            const shipScreenY = ship.y - world.cameraY;
+
             if (shipImage.complete) {
-                ctx.drawImage(shipImage, ship.x, ship.y, ship.width, ship.height);
+                ctx.drawImage(shipImage, shipScreenX, shipScreenY, ship.width, ship.height);
             } else {
                 ctx.fillStyle = "white";
-                ctx.fillRect(ship.x, ship.y, ship.width, ship.height);
+                ctx.fillRect(shipScreenX, shipScreenY, ship.width, ship.height);
             }
 
             ctx.fillStyle = "red";
             for (const bullet of bullets) {
                 ctx.beginPath();
-                ctx.arc(bullet.x + bullet.size / 2, bullet.y + bullet.size / 2, bullet.size / 2, 0, Math.PI * 2);
+                ctx.arc(
+                    bullet.x - world.cameraX + bullet.size / 2,
+                    bullet.y - world.cameraY + bullet.size / 2,
+                    bullet.size / 2,
+                    0,
+                    Math.PI * 2
+                );
                 ctx.fill();
             }
         }
