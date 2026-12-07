@@ -59,6 +59,17 @@ TLS.player = (() => {
         }
 
         nearestIsland.dueno = "Jugador";
+        if (!firstCapturedIslandId) {
+            firstCapturedIslandId = nearestIsland.id;
+            firstCapturedIsland = {
+                id: nearestIsland.id,
+                nombre: nearestIsland.nombre,
+                worldX: nearestIsland.worldX,
+                worldY: nearestIsland.worldY,
+                width: nearestIsland.width,
+            };
+            TLS.storage.save("islands", "firstCapturedIsland", firstCapturedIsland);
+        }
         if (nearestIsland.relleno) ownedFillerIslandCount += 1;
         oro += nearestIsland.loot.oro || 0;
         hombres += 5;
@@ -178,7 +189,7 @@ TLS.player = (() => {
                 enemyProjectiles.splice(i, 1);
                 TLS.ui.updateHud();
                 TLS.ui.setStatus(`${projectile.factionName} te alcanzó. -${projectile.damage} de vida.`);
-                if (life === 0) TLS.ui.setStatus("Tu barco ha sido hundido.");
+                if (life === 0) TLS.storage.recoverAtFirstIsland();
                 continue;
             }
 

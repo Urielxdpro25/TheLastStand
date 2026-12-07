@@ -51,7 +51,7 @@ TLS.factions = (() => {
                 hundido: ship.sunk,
             };
         });
-        localStorage.setItem("tls-barcos-facciones", JSON.stringify(factionShipProgress));
+        TLS.storage.save("factions", "ships", factionShipProgress);
     }
 
     function setFactionHostile(factionId) {
@@ -60,7 +60,7 @@ TLS.factions = (() => {
 
         faction.hostileToPlayer = true;
         hostileFactionIds.add(factionId);
-        localStorage.setItem("tls-facciones-hostiles", JSON.stringify([...hostileFactionIds]));
+        TLS.storage.save("factions", "hostileIds", [...hostileFactionIds]);
         saveFactionShips();
         TLS.ui.setStatus(`${faction.nombre} te declara la guerra.`);
     }

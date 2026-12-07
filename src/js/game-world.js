@@ -1,5 +1,5 @@
 TLS.world = (() => {
-    function generateRandomIslandPositions(count) {
+    async function generateRandomIslandPositions(count) {
         const positions = [];
 
         while (positions.length < count) {
@@ -14,12 +14,13 @@ TLS.world = (() => {
             if (!tooClose) positions.push(position);
         }
 
-        localStorage.setItem("tls-islas-posiciones-v2", JSON.stringify(positions));
+        const saved = await TLS.storage.save("world", "islandPositions", positions);
+        if (!saved) throw new Error("No se pudieron guardar las posiciones de las islas.");
         return positions;
     }
 
-    function getIslandPositions(count) {
-        const savedPositions = JSON.parse(localStorage.getItem("tls-islas-posiciones-v2") || "null");
+    async function getIslandPositions(count) {
+        const savedPositions = await TLS.storage.get("world", "islandPositions");
 
         if (
             Array.isArray(savedPositions) &&
@@ -46,7 +47,7 @@ TLS.world = (() => {
 
         isla.descubierta = true;
         discoveredIslandIds[isla.id] = true;
-        localStorage.setItem("tls-islas-descubiertas", JSON.stringify(discoveredIslandIds));
+        TLS.storage.save("islands", "discovered", discoveredIslandIds);
         TLS.ui.setStatus(`Descubriste ${isla.nombre}. Coordenadas: X ${Math.round(isla.worldX)}, Y ${Math.round(isla.worldY)}.`);
     }
 
@@ -60,25 +61,25 @@ TLS.world = (() => {
             if (!islandsResponse.ok) throw new Error("No se pudo cargar islas.json");
             if (!factionsResponse.ok) throw new Error("No se pudo cargar Facciones.json");
             if (!factionShipsResponse.ok) throw new Error("No se pudo cargar el JSON de barcos de facciones");
-            const savedData = JSON.parse(localStorage.getItem("tls-islas") || "null");
-            discoveredIslandIds = JSON.parse(localStorage.getItem("tls-islas-descubiertas") || "{}");
-            const savedProgress = JSON.parse(localStorage.getItem("tls-progreso") || "null");
-            const savedFactionShips = JSON.parse(localStorage.getItem("tls-barcos-facciones") || "{}");
-            const savedHostileFactionIds = JSON.parse(localStorage.getItem("tls-facciones-hostiles") || "[]");
+            islandOwners = await TLS.storage.get("islands", "owners") || {};
+            discoveredIslandIds = await TLS.storage.get("islands", "discovered") || {};
+            const savedProgress = await TLS.storage.get("player", "progress");
+            const savedFactionShips = await TLS.storage.get("factions", "ships") || {};
+            const savedHostileFactionIds = await TLS.storage.get("factions", "hostileIds") || [];
             const [loadedIslands, loadedFactions, loadedFactionShips] = await Promise.all([
                 islandsResponse.json(),
                 factionsResponse.json(),
                 factionShipsResponse.json(),
             ]);
             TLS.factions.initialize(loadedFactions, loadedFactionShips, savedFactionShips, savedHostileFactionIds);
-            ownedFillerIslandCount = Object.keys(savedData || {}).filter((id) =>
-                id.startsWith("filler-") && savedData[id] === "Jugador"
+            ownedFillerIslandCount = Object.keys(islandOwners).filter((id) =>
+                id.startsWith("filler-") && islandOwners[id] === "Jugador"
             ).length;
-            const islandPositions = getIslandPositions(loadedIslands.length);
+            const islandPositions = await getIslandPositions(loadedIslands.length);
 
             islands = loadedIslands.map((isla, index) => ({
                 ...isla,
-                dueno: savedData?.[isla.id] ?? isla.dueno,
+                dueno: islandOwners[isla.id] ?? isla.dueno,
                 descubierta: discoveredIslandIds[isla.id] === true,
                 width: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
                 height: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
@@ -102,9 +103,27 @@ TLS.world = (() => {
                 balas = savedProgress.municion ?? balas;
             }
 
+            firstCapturedIsland = await TLS.storage.get("islands", "firstCapturedIsland") || null;
+            firstCapturedIslandId = firstCapturedIsland?.id ||
+                await TLS.storage.get("islands", "firstCapturedIslandId") || null;
+            if (!firstCapturedIslandId) {
+                firstCapturedIslandId = islands.find((isla) => isla.dueno === "Jugador")?.id || null;
+                if (firstCapturedIslandId) {
+                    firstCapturedIsland = islands.find((isla) => isla.id === firstCapturedIslandId);
+                    TLS.storage.save("islands", "firstCapturedIsland", {
+                        id: firstCapturedIsland.id,
+                        nombre: firstCapturedIsland.nombre,
+                        worldX: firstCapturedIsland.worldX,
+                        worldY: firstCapturedIsland.worldY,
+                        width: firstCapturedIsland.width,
+                    });
+                }
+            }
+
             generateNearbyChunks();
             TLS.ui.updateHud();
             TLS.ui.setStatus("Islas cargadas. Acerca tu barco y presiona E.");
+            if (life <= 0) TLS.storage.recoverAtFirstIsland();
         } catch (error) {
             console.error(error);
             TLS.ui.setStatus("No se pudieron cargar las islas.");
@@ -124,8 +143,6 @@ TLS.world = (() => {
         generatedChunks.add(chunkKey);
         if (chunkX % FILLER_SPACING_CHUNKS !== 0 || chunkY % FILLER_SPACING_CHUNKS !== 0) return;
 
-        const savedData = JSON.parse(localStorage.getItem("tls-islas") || "null");
-
         for (let sample = 0; sample < 3; sample++) {
             const worldX = chunkX * CHUNK_SIZE + 180 + hashWorldPosition(chunkX, chunkY, sample + 40) * (CHUNK_SIZE - 360);
             const worldY = chunkY * CHUNK_SIZE + 180 + hashWorldPosition(chunkX, chunkY, sample + 50) * (CHUNK_SIZE - 360);
@@ -140,7 +157,7 @@ TLS.world = (() => {
             fillerIslands.push({
                 id,
                 nombre: "Isla de relleno",
-                dueno: savedData?.[id] ?? null,
+                dueno: islandOwners[id] ?? null,
                 descubierta: discoveredIslandIds[id] === true,
                 tamano: "pequena",
                 nivel: 1,
@@ -173,21 +190,20 @@ TLS.world = (() => {
     }
 
     function saveProgress() {
-        const islandOwners = JSON.parse(localStorage.getItem("tls-islas") || "{}");
         islands.forEach((isla) => {
             islandOwners[isla.id] = isla.dueno;
         });
         fillerIslands.forEach((isla) => {
             islandOwners[isla.id] = isla.dueno;
         });
-        localStorage.setItem("tls-islas", JSON.stringify(islandOwners));
-        localStorage.setItem("tls-progreso", JSON.stringify({
+        TLS.storage.save("islands", "owners", islandOwners);
+        return TLS.storage.save("player", "progress", {
             tripulacion: hombres,
             oro,
             madera,
             vida: life,
             municion: balas,
-        }));
+        });
     }
 
     return { discoverIsland, loadIslands, generateNearbyChunks, saveProgress };

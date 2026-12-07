@@ -11,12 +11,19 @@ TLS.game = (() => {
         requestAnimationFrame(gameLoop);
     }
 
-    function initialize() {
+    async function initialize() {
         resizeCanvas();
         window.addEventListener("resize", resizeCanvas);
+        try {
+            await TLS.storage.initialize();
+        } catch (error) {
+            console.error(error);
+            TLS.ui.setStatus("No se pudo iniciar el almacenamiento del juego.");
+            return;
+        }
         TLS.controls.initialize();
         window.setInterval(TLS.player.produceFillerResources, 1000);
-        TLS.world.loadIslands();
+        await TLS.world.loadIslands();
         requestAnimationFrame(gameLoop);
     }
 
