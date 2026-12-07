@@ -1,0 +1,111 @@
+window.TLS = window.TLS || {};
+const TLS = window.TLS;
+
+// Shared bindings keep the ordered classic scripts compatible with file://.
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let life = 100;
+let balas = 100;
+let hombres = 25;
+let oro = 0;
+let madera = 0;
+let islands = [];
+let fillerIslands = [];
+let factions = [];
+let factionShips = [];
+let enemyProjectiles = [];
+let hostileFactionIds = new Set();
+let discoveredIslandIds = {};
+let ownedFillerIslandCount = 0;
+let fillerProductionProgressMs = 0;
+let nearestIsland = null;
+let lastStatus = "";
+let lastCoordinateUpdateAt = 0;
+let lastFactionStateSaveAt = 0;
+const world = { cameraX: 0, cameraY: 0 };
+TLS.config = Object.freeze({
+    CHUNK_SIZE: 1000,
+    ISLAND_WORLD_RANGE: 20_000,
+    MIN_ISLAND_DISTANCE: 5_000,
+    FILLER_SPACING_CHUNKS: 6,
+    ISLAND_DISCOVERY_RADIUS: 800,
+    MINIMAP_RANGE: 6000,
+    FILLER_GOLD_PER_MINUTE: 10,
+    FILLER_WOOD_PER_MINUTE: 5,
+    RESOURCE_TICK_MS: 60_000,
+    PLAYER_CANNON_DAMAGE: 650,
+    FACTION_DEFENSE_RADIUS: 900,
+    FACTION_ATTACK_RANGE: 750,
+    FACTION_RIVAL_RANGE: 1200,
+    FACTION_CAPTURE_RANGE: 140,
+});
+const {
+    CHUNK_SIZE,
+    ISLAND_WORLD_RANGE,
+    MIN_ISLAND_DISTANCE,
+    FILLER_SPACING_CHUNKS,
+    ISLAND_DISCOVERY_RADIUS,
+    MINIMAP_RANGE,
+    FILLER_GOLD_PER_MINUTE,
+    FILLER_WOOD_PER_MINUTE,
+    RESOURCE_TICK_MS,
+    PLAYER_CANNON_DAMAGE,
+    FACTION_DEFENSE_RADIUS,
+    FACTION_ATTACK_RANGE,
+    FACTION_RIVAL_RANGE,
+    FACTION_CAPTURE_RANGE,
+} = TLS.config;
+const generatedChunks = new Set();
+let lastFillerProductionAt = Date.now();
+const fillerIslandImage = new Image();
+fillerIslandImage.src = "src/Islas/Isla-relleno.jpeg";
+
+const shipImage = new Image();
+shipImage.src = "barco.png";
+const oceanImage = new Image();
+oceanImage.src = "MarDeFondo.jpeg";
+
+const islandImageNames = [
+    "isla-calavera.png",
+    "isla-naufragio.png",
+    "isla-esmeralda.png",
+    "isla-corsario.png",
+    "isla-kraken.png",
+    "isla-condenados.png",
+    "isla-holandes.png",
+    "isla-perla-negra.png",
+];
+const factionShipImageNames = {
+    1: "saqueador-negro.png",
+    2: "acorazado-oscuro.png",
+    3: "galeon-verde.png",
+    4: "calavera-marron.png",
+    5: "corsario-rojo.png",
+    6: "buque-dorado.png",
+    7: "barco-fantasma.png",
+    8: "acorazado-oscuro.png",
+    9: "dragon-turquesa.png",
+    10: "corsario-rojo.png",
+    11: "galeon-verde.png",
+    12: "dragon-turquesa.png",
+};
+
+const ship = {
+    x: 0,
+    y: 0,
+    width: 110,
+    height: 110,
+    speed: 5,
+};
+
+const shootDirection = { x: 0, y: -1 };
+const bullets = [];
+const shootCooldown = 2000; // milisegundos entre disparos
+let nextShootTime = 0;
+const moveKeys = {
+    ArrowUp: false,
+    ArrowDown: false,
+    ArrowLeft: false,
+    ArrowRight: false,
+};
