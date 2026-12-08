@@ -2,6 +2,8 @@ TLS.controls = (() => {
     function initialize() {
         document.getElementById("shoot-button").addEventListener("click", TLS.player.shootBullet);
         document.getElementById("conquer-button").addEventListener("click", TLS.player.conquerNearestIsland);
+        document.getElementById("garrison-button").addEventListener("click", TLS.player.leaveMenOnIsland);
+        document.getElementById("cannon-button").addEventListener("click", TLS.player.buildIslandCannon);
 
         window.addEventListener("keydown", (event) => {
             const key = event.key;
@@ -32,6 +34,12 @@ TLS.controls = (() => {
                     break;
                 case "e":
                     TLS.player.conquerNearestIsland();
+                    break;
+                case "g":
+                    TLS.player.leaveMenOnIsland();
+                    break;
+                case "c":
+                    TLS.player.buildIslandCannon();
                     break;
             }
         });

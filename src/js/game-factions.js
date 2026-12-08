@@ -80,6 +80,41 @@ TLS.factions = (() => {
         return Math.max(4, Math.round(attacker.ataque / 35 - defenderDefense / 100));
     }
 
+    function updateIslandDefenses(allIslands, now, playerCenterX, playerCenterY) {
+        for (const isla of allIslands) {
+            const garrison = isla.guarnicion;
+            if (isla.dueno !== "Jugador" || !garrison || garrison.canones < 1) continue;
+            if (now - (lastIslandCannonAttackAt[isla.id] || 0) < 2000) continue;
+
+            const target = factionShips
+                .filter((ship) => !ship.sunk)
+                .map((ship) => ({
+                    ship,
+                    distance: Math.hypot(ship.worldX - isla.worldX, ship.worldY - isla.worldY),
+                }))
+                .filter(({ distance }) => distance <= TLS.config.ISLAND_CANNON_RANGE)
+                .sort((a, b) => a.distance - b.distance)[0];
+            if (!target) continue;
+
+            setFactionHostile(target.ship.factionId);
+            target.ship.currentHealth = Math.max(
+                0,
+                target.ship.currentHealth - garrison.canones * TLS.config.ISLAND_CANNON_DAMAGE
+            );
+            target.ship.sunk = target.ship.currentHealth === 0;
+            lastIslandCannonAttackAt[isla.id] = now;
+            saveFactionShips();
+
+            if (Math.hypot(playerCenterX - isla.worldX, playerCenterY - isla.worldY) <= TLS.config.ISLAND_CANNON_RANGE * 2) {
+                TLS.ui.setStatus(
+                    target.ship.sunk
+                        ? `¡Los cañones de ${isla.nombre} hundieron a ${target.ship.nombre}!`
+                        : `Los cañones de ${isla.nombre} impactaron a ${target.ship.nombre}.`
+                );
+            }
+        }
+    }
+
     function updateFactionShips(allIslands, now, playerCenterX, playerCenterY) {
         for (const ship of factionShips) {
             if (ship.sunk) continue;
@@ -188,6 +223,8 @@ TLS.factions = (() => {
                 );
             }
         }
+
+        updateIslandDefenses(allIslands, now, playerCenterX, playerCenterY);
 
         if (now - lastFactionStateSaveAt >= 5000) {
             saveFactionShips();

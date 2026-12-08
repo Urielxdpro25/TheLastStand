@@ -57,6 +57,8 @@
                 <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Dirección</span>
                 <span><kbd>T</kbd> Disparar</span>
                 <span><kbd>E</kbd> Conquistar isla</span>
+                <span><kbd>G</kbd> Dejar hombres (cantidad indicada)</span>
+                <span><kbd>C</kbd> Construir cañón en isla</span>
             </aside>
 
             <div class="action-buttons" aria-label="Acciones rápidas">
@@ -64,6 +66,14 @@
                 <button class="action-button action-conquer" type="button" id="conquer-button" aria-label="Conquistar isla">E</button>
             </div>
 
+            <div class="garrison-controls" aria-label="Defensas de isla">
+                <label for="garrison-count">Tripulantes a dejar</label>
+                <input id="garrison-count" type="number" min="1" value="10" inputmode="numeric">
+                <button type="button" id="garrison-button">Dejar (G)</button>
+                <button type="button" id="cannon-button">Cañón (C)</button>
+            </div>
+
+            <a class="shipyard-button" href="astillero.html">⚒ Astillero</a>
             <a class="back-button" href="index.html" aria-label="Volver al inicio">← Inicio</a>
         </div>
     </div>

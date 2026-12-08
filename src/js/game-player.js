@@ -59,6 +59,7 @@ TLS.player = (() => {
         }
 
         nearestIsland.dueno = "Jugador";
+        const recruitedMen = Math.min(5, playerShips.length * MAX_CREW_PER_SHIP - hombres);
         if (!firstCapturedIslandId) {
             firstCapturedIslandId = nearestIsland.id;
             firstCapturedIsland = {
@@ -72,7 +73,8 @@ TLS.player = (() => {
         }
         if (nearestIsland.relleno) ownedFillerIslandCount += 1;
         oro += nearestIsland.loot.oro || 0;
-        hombres += 5;
+        madera += nearestIsland.loot.madera || 0;
+        hombres += recruitedMen;
         life = Math.min(100, life + 10);
         balas = Math.min(100, balas + 25);
         TLS.world.saveProgress();
@@ -80,8 +82,76 @@ TLS.player = (() => {
         if (nearestIsland.relleno) {
             TLS.ui.setStatus(`¡Conquistaste ${nearestIsland.nombre}! Produce ${FILLER_GOLD_PER_MINUTE} oro y ${FILLER_WOOD_PER_MINUTE} madera por minuto.`);
         } else {
-            TLS.ui.setStatus(`¡Conquistaste ${nearestIsland.nombre}! +${nearestIsland.loot.oro || 0} oro.`);
+            const lootMessage = `+${nearestIsland.loot.oro || 0} oro, +${nearestIsland.loot.madera || 0} madera`;
+            TLS.ui.setStatus(
+                recruitedMen < 5
+                    ? `¡Conquistaste ${nearestIsland.nombre}! ${lootMessage}. Tu flota llegó a su capacidad de ${playerShips.length * MAX_CREW_PER_SHIP} tripulantes; construye otro barco en el astillero.`
+                    : `¡Conquistaste ${nearestIsland.nombre}! ${lootMessage}.`
+            );
         }
+    }
+
+    async function leaveMenOnIsland() {
+        if (!nearestIsland || nearestIsland.dueno !== "Jugador") {
+            TLS.ui.setStatus("Acércate a una isla conquistada para dejar tripulantes.");
+            return;
+        }
+
+        const count = Number(document.getElementById("garrison-count").value);
+        if (!Number.isSafeInteger(count) || count < 1 || count > hombres) {
+            TLS.ui.setStatus(`Indica entre 1 y ${hombres} tripulantes para dejar en la isla.`);
+            return;
+        }
+
+        const previousMen = hombres;
+        const garrison = nearestIsland.guarnicion || { hombres: 0, canones: 0 };
+        const previousGarrisonMen = garrison.hombres;
+        nearestIsland.guarnicion = { ...garrison, hombres: garrison.hombres + count };
+        islandGarrisons[nearestIsland.id] = nearestIsland.guarnicion;
+        hombres -= count;
+        TLS.ui.updateHud();
+        if (!(await TLS.world.saveProgress())) {
+            nearestIsland.guarnicion.hombres = previousGarrisonMen;
+            islandGarrisons[nearestIsland.id] = nearestIsland.guarnicion;
+            hombres = previousMen;
+            TLS.ui.updateHud();
+            TLS.ui.setStatus("No se pudo guardar la guarnición; los tripulantes volvieron al barco.");
+            return;
+        }
+        TLS.ui.setStatus(`Dejaste ${count} tripulantes defendiendo ${nearestIsland.nombre}. Puedes construir cañones en la isla.`);
+    }
+
+    async function buildIslandCannon() {
+        if (!nearestIsland || nearestIsland.dueno !== "Jugador") {
+            TLS.ui.setStatus("Acércate a una isla conquistada para construir cañones.");
+            return;
+        }
+        const garrison = nearestIsland.guarnicion || { hombres: 0, canones: 0 };
+        const requiredGarrison = (garrison.canones + 1) * 5;
+        if (garrison.hombres < requiredGarrison) {
+            TLS.ui.setStatus(`Necesitas ${requiredGarrison} tripulantes en ${nearestIsland.nombre} para operar ${garrison.canones + 1} cañón(es).`);
+            return;
+        }
+        if (madera < TLS.config.CANNON_WOOD_COST || oro < TLS.config.CANNON_GOLD_COST) {
+            TLS.ui.setStatus(`Un cañón cuesta ${TLS.config.CANNON_WOOD_COST} madera y ${TLS.config.CANNON_GOLD_COST} oro.`);
+            return;
+        }
+
+        madera -= TLS.config.CANNON_WOOD_COST;
+        oro -= TLS.config.CANNON_GOLD_COST;
+        nearestIsland.guarnicion = { ...garrison, canones: garrison.canones + 1 };
+        islandGarrisons[nearestIsland.id] = nearestIsland.guarnicion;
+        TLS.ui.updateHud();
+        if (!(await TLS.world.saveProgress())) {
+            madera += TLS.config.CANNON_WOOD_COST;
+            oro += TLS.config.CANNON_GOLD_COST;
+            nearestIsland.guarnicion.canones = garrison.canones;
+            islandGarrisons[nearestIsland.id] = nearestIsland.guarnicion;
+            TLS.ui.updateHud();
+            TLS.ui.setStatus("No se pudo guardar la mejora; se devolvieron los recursos.");
+            return;
+        }
+        TLS.ui.setStatus(`Construiste un cañón en ${nearestIsland.nombre}. Sus defensas atacarán barcos enemigos cercanos.`);
     }
 
     function shootBullet() {
@@ -92,7 +162,7 @@ TLS.player = (() => {
                 vx: shootDirection.x * 8,
                 vy: shootDirection.y * 8,
                 size: 10,
-                damage: PLAYER_CANNON_DAMAGE,
+                damage: PLAYER_CANNON_DAMAGE + playerShips[0].cannonLevel * 180,
             });
             balas -= 1;
             document.getElementById("ammo-value").textContent = balas;
@@ -185,10 +255,13 @@ TLS.player = (() => {
                     projectile.y - shipCenterY
                 ) < ship.width * .4
             ) {
-                life = Math.max(0, life - projectile.damage);
+                const damageReduction = Math.min(.5, playerShips[0].hullLevel * .1);
+                const damageReceived = Math.max(1, Math.round(projectile.damage * (1 - damageReduction)));
+                life = Math.max(0, life - damageReceived);
                 enemyProjectiles.splice(i, 1);
                 TLS.ui.updateHud();
-                TLS.ui.setStatus(`${projectile.factionName} te alcanzó. -${projectile.damage} de vida.`);
+                TLS.world.saveProgress();
+                TLS.ui.setStatus(`${projectile.factionName} te alcanzó. -${damageReceived} de vida.`);
                 if (life === 0) TLS.storage.recoverAtFirstIsland();
                 continue;
             }
@@ -201,5 +274,12 @@ TLS.player = (() => {
         }
     }
 
-    return { produceFillerResources, conquerNearestIsland, shootBullet, update };
+    return {
+        produceFillerResources,
+        conquerNearestIsland,
+        leaveMenOnIsland,
+        buildIslandCannon,
+        shootBullet,
+        update,
+    };
 })();

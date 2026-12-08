@@ -10,6 +10,10 @@ let balas = 100;
 let hombres = 25;
 let oro = 0;
 let madera = 0;
+let playerShips = [{ id: 1, hullLevel: 0, cannonLevel: 0, speedLevel: 0 }];
+let islandGarrisons = {};
+const lastIslandCannonAttackAt = {};
+const MAX_CREW_PER_SHIP = 100;
 let islands = [];
 let fillerIslands = [];
 let islandOwners = {};
@@ -38,6 +42,12 @@ TLS.config = Object.freeze({
     FILLER_WOOD_PER_MINUTE: 5,
     RESOURCE_TICK_MS: 60_000,
     PLAYER_CANNON_DAMAGE: 650,
+    SHIP_BUILD_WOOD_COST: 150,
+    SHIP_BUILD_GOLD_COST: 300,
+    CANNON_WOOD_COST: 40,
+    CANNON_GOLD_COST: 80,
+    ISLAND_CANNON_RANGE: 900,
+    ISLAND_CANNON_DAMAGE: 160,
     FACTION_DEFENSE_RADIUS: 900,
     FACTION_ATTACK_RANGE: 750,
     FACTION_RIVAL_RANGE: 1200,

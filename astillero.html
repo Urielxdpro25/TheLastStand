@@ -1,14 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-     <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="logoTLS.png">
     <link rel="stylesheet" href="styles.css">
-    <title>Astillero|TLS</title>
+    <title>Astillero | The Last Stand</title>
 </head>
-<body class="body">
-    
+<body class="body shipyard-page">
+    <main class="shipyard-container">
+        <a class="shipyard-back" href="juego.html">← Volver al juego</a>
+        <h1 class="h1">⚒ Astillero</h1>
+        <p class="p">Repara tu barco, mejora sus capacidades o construye otra nave para ampliar la tripulación.</p>
+
+        <section class="shipyard-resources" aria-label="Estado de la flota">
+            <p>Oro: <strong id="shipyard-gold">0</strong></p>
+            <p>Madera: <strong id="shipyard-wood">0</strong></p>
+            <p>Tripulación: <strong id="shipyard-crew">0</strong></p>
+            <p>Barcos: <strong id="shipyard-ships">1</strong></p>
+            <p>Estado del casco: <strong id="shipyard-life">100%</strong></p>
+        </section>
+
+        <p id="shipyard-status" class="shipyard-status" role="status" aria-live="polite">
+            Cargando los datos de tu flota...
+        </p>
+
+        <section class="shipyard-actions" aria-label="Servicios del astillero">
+            <article class="shipyard-card">
+                <h2>Reparar barco</h2>
+                <p>Restaura el casco. El costo depende del daño.</p>
+                <button class="boton" type="button" id="repair-button">Reparar</button>
+                <small id="repair-cost"></small>
+            </article>
+            <article class="shipyard-card">
+                <h2>Construir barco</h2>
+                <p>Cada barco nuevo permite llevar 100 tripulantes adicionales.</p>
+                <button class="boton" type="button" id="build-ship-button">Construir barco</button>
+                <small id="build-ship-cost"></small>
+            </article>
+            <article class="shipyard-card">
+                <h2>Mejorar casco</h2>
+                <p>Reduce el daño que recibes de los disparos enemigos.</p>
+                <button class="boton" type="button" id="upgrade-hull-button">Mejorar casco</button>
+                <small id="hull-upgrade-cost"></small>
+            </article>
+            <article class="shipyard-card">
+                <h2>Mejorar cañones</h2>
+                <p>Aumenta el daño de tus disparos.</p>
+                <button class="boton" type="button" id="upgrade-cannons-button">Mejorar cañones</button>
+                <small id="cannon-upgrade-cost"></small>
+            </article>
+            <article class="shipyard-card">
+                <h2>Mejorar velas</h2>
+                <p>Aumenta la velocidad de navegación.</p>
+                <button class="boton" type="button" id="upgrade-sails-button">Mejorar velas</button>
+                <small id="sails-upgrade-cost"></small>
+            </article>
+        </section>
+    </main>
+    <script src="Eliminado.js"></script>
+    <script src="src/js/shipyard.js"></script>
 </body>
 </html>

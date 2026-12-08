@@ -51,7 +51,8 @@ TLS.renderer = (() => {
             }
 
             const labelY = isla.y + isla.height + 18;
-            const labelHeight = isla.descubierta ? 64 : 50;
+            const hasCannons = isla.guarnicion?.canones > 0;
+            const labelHeight = hasCannons ? 82 : isla.descubierta ? 64 : 50;
             ctx.fillStyle = "rgba(79, 47, 26, .94)";
             ctx.beginPath();
             ctx.roundRect(centerX - 82, labelY - labelHeight / 2, 164, labelHeight, 7);
@@ -80,6 +81,11 @@ TLS.renderer = (() => {
                 ctx.fillStyle = "#e8d8ae";
                 ctx.font = "bold 10px Arial";
                 ctx.fillText(`X ${Math.round(isla.worldX)} · Y ${Math.round(isla.worldY)}`, centerX, labelY + 22);
+            }
+            if (hasCannons) {
+                ctx.fillStyle = "#ffd36f";
+                ctx.font = "bold 10px Arial";
+                ctx.fillText(`CAÑONES: ${isla.guarnicion.canones}`, centerX, labelY + (isla.descubierta ? 35 : 22));
             }
             ctx.textAlign = "start";
         });

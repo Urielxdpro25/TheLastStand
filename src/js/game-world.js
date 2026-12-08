@@ -1,4 +1,11 @@
 TLS.world = (() => {
+    function normalizeGarrison(garrison) {
+        return {
+            hombres: Number.isSafeInteger(garrison?.hombres) ? Math.max(0, garrison.hombres) : 0,
+            canones: Number.isSafeInteger(garrison?.canones) ? Math.max(0, garrison.canones) : 0,
+        };
+    }
+
     async function generateRandomIslandPositions(count) {
         const positions = [];
 
@@ -66,6 +73,7 @@ TLS.world = (() => {
             const savedProgress = await TLS.storage.get("player", "progress");
             const savedFactionShips = await TLS.storage.get("factions", "ships") || {};
             const savedHostileFactionIds = await TLS.storage.get("factions", "hostileIds") || [];
+            islandGarrisons = await TLS.storage.get("islands", "garrisons") || {};
             const [loadedIslands, loadedFactions, loadedFactionShips] = await Promise.all([
                 islandsResponse.json(),
                 factionsResponse.json(),
@@ -96,12 +104,30 @@ TLS.world = (() => {
             });
 
             if (savedProgress) {
-                hombres = savedProgress.tripulacion ?? hombres;
-                oro = savedProgress.oro ?? oro;
-                madera = savedProgress.madera ?? madera;
-                life = savedProgress.vida ?? life;
-                balas = savedProgress.municion ?? balas;
+                const savedShips = Array.isArray(savedProgress.barcos) ? savedProgress.barcos : [];
+                playerShips = savedShips
+                    .filter((savedShip) => savedShip && Number.isSafeInteger(savedShip.id) && savedShip.id > 0)
+                    .map((savedShip) => ({
+                        id: savedShip.id,
+                        hullLevel: Number.isSafeInteger(savedShip.hullLevel) ? Math.max(0, Math.min(5, savedShip.hullLevel)) : 0,
+                        cannonLevel: Number.isSafeInteger(savedShip.cannonLevel) ? Math.max(0, Math.min(5, savedShip.cannonLevel)) : 0,
+                        speedLevel: Number.isSafeInteger(savedShip.speedLevel) ? Math.max(0, Math.min(5, savedShip.speedLevel)) : 0,
+                    }));
+                if (playerShips.length === 0) playerShips = [{ id: 1, hullLevel: 0, cannonLevel: 0, speedLevel: 0 }];
+                hombres = Number.isFinite(savedProgress.tripulacion)
+                    ? Math.max(0, Math.min(savedProgress.tripulacion, playerShips.length * MAX_CREW_PER_SHIP))
+                    : hombres;
+                oro = Number.isFinite(savedProgress.oro) ? Math.max(0, savedProgress.oro) : oro;
+                madera = Number.isFinite(savedProgress.madera) ? Math.max(0, savedProgress.madera) : madera;
+                life = Number.isFinite(savedProgress.vida) ? Math.max(0, Math.min(100, savedProgress.vida)) : life;
+                balas = Number.isFinite(savedProgress.municion) ? Math.max(0, savedProgress.municion) : balas;
+                ship.speed = 5 + playerShips[0].speedLevel * .5;
             }
+
+            islands.forEach((isla) => {
+                islandGarrisons[isla.id] = normalizeGarrison(islandGarrisons[isla.id]);
+                isla.guarnicion = islandGarrisons[isla.id];
+            });
 
             firstCapturedIsland = await TLS.storage.get("islands", "firstCapturedIsland") || null;
             firstCapturedIslandId = firstCapturedIsland?.id ||
@@ -163,6 +189,7 @@ TLS.world = (() => {
                 nivel: 1,
                 tripulacion: 8,
                 loot: { oro: 0 },
+                guarnicion: normalizeGarrison(islandGarrisons[id]),
                 width: 120,
                 height: 120,
                 worldX,
@@ -189,21 +216,30 @@ TLS.world = (() => {
 
     }
 
-    function saveProgress() {
+    async function saveProgress() {
         islands.forEach((isla) => {
             islandOwners[isla.id] = isla.dueno;
         });
         fillerIslands.forEach((isla) => {
             islandOwners[isla.id] = isla.dueno;
+            islandGarrisons[isla.id] = isla.guarnicion;
         });
-        TLS.storage.save("islands", "owners", islandOwners);
-        return TLS.storage.save("player", "progress", {
-            tripulacion: hombres,
-            oro,
-            madera,
-            vida: life,
-            municion: balas,
+        islands.forEach((isla) => {
+            islandGarrisons[isla.id] = isla.guarnicion;
         });
+        const saveResults = await Promise.all([
+            TLS.storage.save("islands", "owners", islandOwners),
+            TLS.storage.save("islands", "garrisons", islandGarrisons),
+            TLS.storage.save("player", "progress", {
+                tripulacion: hombres,
+                oro,
+                madera,
+                vida: life,
+                municion: balas,
+                barcos: playerShips,
+            }),
+        ]);
+        return saveResults.every(Boolean);
     }
 
     return { discoverIsland, loadIslands, generateNearbyChunks, saveProgress };

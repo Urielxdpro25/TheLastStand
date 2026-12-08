@@ -622,6 +622,163 @@ h2.h1 {
     font-size: .8rem;
 }
 
+.shipyard-button {
+    position: absolute;
+    z-index: 10;
+    left: 100px;
+    bottom: 18px;
+    padding: 9px 13px;
+    border: 2px solid #b67a38;
+    border-radius: 6px;
+    background: rgba(52, 29, 18, .92);
+    color: #ffe3a3;
+    text-decoration: none;
+    font: bold .8rem Arial, Helvetica, sans-serif;
+}
+
+.garrison-controls {
+    position: absolute;
+    z-index: 10;
+    right: 104px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px;
+    border: 2px solid #a97038;
+    border-radius: 8px;
+    background: rgba(52, 29, 18, .95);
+    color: #ffe3a3;
+    font: bold .75rem Arial, Helvetica, sans-serif;
+}
+
+.garrison-controls input {
+    width: 54px;
+    padding: 6px 4px;
+    border: 1px solid #c6a75a;
+    border-radius: 4px;
+    background: #fff4d6;
+    color: #24140c;
+    font: bold .8rem Arial, Helvetica, sans-serif;
+}
+
+.garrison-controls button {
+    padding: 7px 8px;
+    border: 1px solid #c6a75a;
+    border-radius: 4px;
+    background: #0d2a35;
+    color: #fff4c7;
+    font: bold .72rem Arial, Helvetica, sans-serif;
+    cursor: pointer;
+}
+
+.garrison-controls button:hover,
+.shipyard-button:hover {
+    background: #18566a;
+}
+
+.shipyard-page {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.shipyard-container {
+    width: min(940px, 100%);
+    margin: auto;
+    padding: clamp(22px, 5vw, 42px);
+    border: 1px solid rgba(255, 227, 163, .72);
+    border-radius: 22px;
+    background: linear-gradient(145deg, rgba(255, 248, 226, .96), rgba(218, 194, 147, .93));
+    box-shadow: 0 18px 45px rgba(1, 12, 20, .38);
+    color: var(--ink);
+}
+
+.shipyard-back {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #0d6471;
+    font: bold .95rem Arial, Helvetica, sans-serif;
+    text-decoration: none;
+}
+
+.shipyard-back:hover {
+    text-decoration: underline;
+}
+
+.shipyard-container > .h1,
+.shipyard-container > .p {
+    color: var(--ink);
+}
+
+.shipyard-resources {
+    margin: 24px 0 12px;
+    padding: 14px;
+    border: 1px solid rgba(7, 29, 44, .18);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .46);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px 14px;
+    font: 1rem Arial, Helvetica, sans-serif;
+}
+
+.shipyard-resources p {
+    margin: 0;
+}
+
+.shipyard-status {
+    min-height: 24px;
+    color: #174e42;
+    font: bold .95rem Arial, Helvetica, sans-serif;
+    text-align: center;
+}
+
+.shipyard-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.shipyard-card {
+    min-height: 220px;
+    padding: 18px;
+    border: 1px solid rgba(7, 29, 44, .16);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.shipyard-card h2 {
+    margin: 4px 0 8px;
+    color: #4a2d17;
+    font-size: 1.25rem;
+}
+
+.shipyard-card p {
+    flex: 1;
+    line-height: 1.5;
+}
+
+.shipyard-card .boton {
+    margin-top: 6px;
+}
+
+.shipyard-card button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.shipyard-card small {
+    min-height: 32px;
+    margin-top: 10px;
+    color: #4a2d17;
+    font: bold .8rem Arial, Helvetica, sans-serif;
+}
+
 .game-page .footer {
     display: none;
 }
@@ -783,9 +940,29 @@ h2.h1 {
         height: 58px;
     }
 
+    .shipyard-button {
+        left: 8px;
+        bottom: 80px;
+    }
+
+    .garrison-controls {
+        right: 8px;
+        bottom: 80px;
+        max-width: calc(100vw - 120px);
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px;
+        font-size: .65rem;
+    }
+
     .back-button {
         left: 8px;
         bottom: 10px;
+    }
+
+    .shipyard-container {
+        padding: 20px 14px;
     }
 }
 
