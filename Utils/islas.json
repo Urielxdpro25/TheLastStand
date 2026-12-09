@@ -10,6 +10,7 @@
          "loot": {
              "oro": 250,
              "madera": 80,
+             "hierro": 10,
              "comida": 50
          }
      },
@@ -37,6 +38,7 @@
          "tripulacion": 20,
          "loot": {
              "oro": 900,
+             "hierro": 30,
              "esmeraldas": 15,
              "comida": 150
          }
@@ -112,6 +114,7 @@
          "tripulacion": 150,
          "loot": {
              "oro": 20000,
+             "hierro": 100,
              "joyas": 100,
              "perlas": 150,
              "armas": 200,

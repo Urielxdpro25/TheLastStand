@@ -10,6 +10,7 @@ let balas = 100;
 let hombres = 25;
 let oro = 0;
 let madera = 0;
+let hierro = 0;
 let playerShips = [{ id: 1, hullLevel: 0, cannonLevel: 0, speedLevel: 0 }];
 let islandGarrisons = {};
 const lastIslandCannonAttackAt = {};
@@ -31,6 +32,7 @@ let lastStatus = "";
 let lastCoordinateUpdateAt = 0;
 let lastFactionStateSaveAt = 0;
 const world = { cameraX: 0, cameraY: 0 };
+const playerHeading = { x: 0, y: -1 };
 TLS.config = Object.freeze({
     CHUNK_SIZE: 1000,
     ISLAND_WORLD_RANGE: 20_000,
@@ -44,6 +46,8 @@ TLS.config = Object.freeze({
     PLAYER_CANNON_DAMAGE: 650,
     SHIP_BUILD_WOOD_COST: 150,
     SHIP_BUILD_GOLD_COST: 300,
+    COMPANION_ATTACK_RANGE: 900,
+    COMPANION_ATTACK_COOLDOWN: 1800,
     CANNON_WOOD_COST: 40,
     CANNON_GOLD_COST: 80,
     ISLAND_CANNON_RANGE: 900,
@@ -76,6 +80,8 @@ fillerIslandImage.src = "src/Islas/Isla-relleno.jpeg";
 
 const shipImage = new Image();
 shipImage.src = "barco.png";
+const companionShipImage = new Image();
+companionShipImage.src = "src/barcos_piratas_enemigos/Compañero.png";
 const oceanImage = new Image();
 oceanImage.src = "MarDeFondo.jpeg";
 

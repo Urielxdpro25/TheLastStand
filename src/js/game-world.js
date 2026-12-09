@@ -112,6 +112,12 @@ TLS.world = (() => {
                         hullLevel: Number.isSafeInteger(savedShip.hullLevel) ? Math.max(0, Math.min(5, savedShip.hullLevel)) : 0,
                         cannonLevel: Number.isSafeInteger(savedShip.cannonLevel) ? Math.max(0, Math.min(5, savedShip.cannonLevel)) : 0,
                         speedLevel: Number.isSafeInteger(savedShip.speedLevel) ? Math.max(0, Math.min(5, savedShip.speedLevel)) : 0,
+                        guardIslandId: savedShip.guardIslandId ?? null,
+                        currentHealth: Number.isFinite(savedShip.currentHealth)
+                            ? Math.max(0, Math.min(100 + Math.max(0, Math.min(5, savedShip.hullLevel || 0)) * 20, savedShip.currentHealth))
+                            : 100,
+                        worldX: Number.isFinite(savedShip.worldX) ? savedShip.worldX : ship.x + ship.width / 2,
+                        worldY: Number.isFinite(savedShip.worldY) ? savedShip.worldY : ship.y + ship.height / 2,
                     }));
                 if (playerShips.length === 0) playerShips = [{ id: 1, hullLevel: 0, cannonLevel: 0, speedLevel: 0 }];
                 hombres = Number.isFinite(savedProgress.tripulacion)
@@ -119,6 +125,7 @@ TLS.world = (() => {
                     : hombres;
                 oro = Number.isFinite(savedProgress.oro) ? Math.max(0, savedProgress.oro) : oro;
                 madera = Number.isFinite(savedProgress.madera) ? Math.max(0, savedProgress.madera) : madera;
+                hierro = Number.isFinite(savedProgress.hierro) ? Math.max(0, savedProgress.hierro) : hierro;
                 life = Number.isFinite(savedProgress.vida) ? Math.max(0, Math.min(100, savedProgress.vida)) : life;
                 balas = Number.isFinite(savedProgress.municion) ? Math.max(0, savedProgress.municion) : balas;
                 ship.speed = 5 + playerShips[0].speedLevel * .5;
@@ -127,6 +134,9 @@ TLS.world = (() => {
             islands.forEach((isla) => {
                 islandGarrisons[isla.id] = normalizeGarrison(islandGarrisons[isla.id]);
                 isla.guarnicion = islandGarrisons[isla.id];
+            });
+            fillerIslands.forEach((isla) => {
+                isla.guarnicion = normalizeGarrison(islandGarrisons[isla.id]);
             });
 
             firstCapturedIsland = await TLS.storage.get("islands", "firstCapturedIsland") || null;
@@ -147,7 +157,13 @@ TLS.world = (() => {
             }
 
             generateNearbyChunks();
+            playerShips.forEach((playerShip) => {
+                if (typeof playerShip.guardIslandId !== "string") return;
+                const coordinates = playerShip.guardIslandId.match(/^filler-(-?\d+)-(-?\d+)$/);
+                if (coordinates) generateChunk(Number(coordinates[1]), Number(coordinates[2]));
+            });
             TLS.ui.updateHud();
+            TLS.ui.updateOwnedIslands();
             TLS.ui.setStatus("Islas cargadas. Acerca tu barco y presiona E.");
             if (life <= 0) TLS.storage.recoverAtFirstIsland();
         } catch (error) {
@@ -234,6 +250,7 @@ TLS.world = (() => {
                 tripulacion: hombres,
                 oro,
                 madera,
+                hierro,
                 vida: life,
                 municion: balas,
                 barcos: playerShips,

@@ -1,7 +1,7 @@
 TLS.game = (() => {
     function resizeCanvas() {
         canvas.width = Math.max(700, window.innerWidth);
-        const topbarHeight = window.innerWidth <= 600 ? 160 : 82;
+        const topbarHeight = window.innerWidth <= 600 ? 180 : 112;
         canvas.height = Math.max(460, window.innerHeight - topbarHeight);
     }
 

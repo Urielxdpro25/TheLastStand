@@ -141,6 +141,50 @@ TLS.renderer = (() => {
             ctx.textAlign = "start";
         });
 
+        playerShips.slice(1).forEach((companion) => {
+            const centerX = companion.worldX - world.cameraX;
+            const centerY = companion.worldY - world.cameraY;
+            if (
+                centerX < -80 ||
+                centerX > canvas.width + 80 ||
+                centerY < -80 ||
+                centerY > canvas.height + 80
+            ) {
+                return;
+            }
+
+            const companionWidth = 76;
+            const companionHeight = 76;
+            const companionX = centerX - companionWidth / 2;
+            const companionY = centerY - companionHeight / 2;
+            if (companion.currentHealth > 0 && companionShipImage.complete && companionShipImage.naturalWidth > 0) {
+                ctx.drawImage(companionShipImage, companionX, companionY, companionWidth, companionHeight);
+            } else {
+                ctx.fillStyle = companion.currentHealth > 0 ? "#d1b16e" : "#6b7375";
+                ctx.beginPath();
+                ctx.moveTo(centerX, companionY);
+                ctx.lineTo(companionX + companionWidth, centerY + companionHeight * .35);
+                ctx.lineTo(centerX, companionY + companionHeight);
+                ctx.lineTo(companionX, centerY + companionHeight * .35);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            const maxHealth = 100 + companion.hullLevel * 20;
+            ctx.fillStyle = "rgba(24, 17, 15, .9)";
+            ctx.fillRect(centerX - 30, companionY - 8, 60, 5);
+            ctx.fillStyle = companion.currentHealth > 0 ? "#80c989" : "#e45b4b";
+            ctx.fillRect(centerX - 30, companionY - 8, 60 * Math.max(0, companion.currentHealth) / maxHealth, 5);
+            ctx.fillStyle = "#fff0bd";
+            ctx.strokeStyle = "rgba(3, 20, 32, .85)";
+            ctx.lineWidth = 3;
+            ctx.font = "bold 10px Arial";
+            ctx.textAlign = "center";
+            ctx.strokeText(`Compañero ${companion.id}`, centerX, companionY - 12);
+            ctx.fillText(`Compañero ${companion.id}`, centerX, companionY - 12);
+            ctx.textAlign = "start";
+        });
+
         const shipScreenX = ship.x - world.cameraX;
         const shipScreenY = ship.y - world.cameraY;
 

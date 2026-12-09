@@ -340,7 +340,7 @@ h2.h1 {
     min-height: 620px;
     overflow: hidden;
     display: grid;
-    grid-template-rows: 82px minmax(538px, 1fr);
+    grid-template-rows: 112px minmax(508px, 1fr);
 }
 
 .canvas {
@@ -356,7 +356,7 @@ h2.h1 {
 .game-topbar {
     position: relative;
     z-index: 12;
-    height: 82px;
+    height: 112px;
     display: grid;
     grid-template-columns: minmax(420px, 560px) minmax(220px, 1fr) minmax(280px, 360px);
     align-items: center;
@@ -398,12 +398,13 @@ h2.h1 {
     position: relative;
     z-index: 10;
     width: 100%;
-    min-height: 62px;
-    padding: 8px 18px;
+    min-height: 94px;
+    padding: 6px 12px;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     align-items: center;
-    gap: 10px;
+    gap: 2px 8px;
     background:
         linear-gradient(90deg, rgba(64, 31, 17, .96), rgba(118, 69, 31, .94)),
         url("fondoNavbar.jpeg") center / cover;
@@ -420,7 +421,8 @@ h2.h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 4px;
+    min-width: 0;
 }
 
 .hud-value {
@@ -433,7 +435,7 @@ h2.h1 {
     position: relative;
     width: 36px;
     height: 36px;
-    flex: 0 0 36px;
+    flex: 0 1 36px;
     filter: drop-shadow(2px 3px 1px rgba(0, 0, 0, .45));
 }
 
@@ -441,6 +443,7 @@ h2.h1 {
     background: linear-gradient(135deg, #ff5a61 50%, #ba1728 51%);
     transform: rotate(45deg) scale(.78);
     border-radius: 8px 8px 12px 8px;
+    margin-right: 16px;
 }
 
 .vida-icon::before,
@@ -488,6 +491,17 @@ h2.h1 {
     box-sizing: border-box;
 }
 
+.hierro-icon {
+    width: 30px;
+    height: 25px;
+    flex-basis: 30px;
+    border: 2px solid #252a2d;
+    border-radius: 5px;
+    box-sizing: border-box;
+    background: linear-gradient(145deg, #f3f0dc 0 20%, #7e8b8b 22% 55%, #3b474a 57% 100%);
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
 .game-title {
     position: relative;
     z-index: 10;
@@ -532,6 +546,10 @@ h2.h1 {
     box-shadow: 0 8px 16px rgba(0, 0, 0, .35);
     font-family: Arial, Helvetica, sans-serif;
     font-size: .75rem;
+}
+
+.controls-toggle {
+    display: none;
 }
 
 .controls-panel span {
@@ -625,7 +643,7 @@ h2.h1 {
 .shipyard-button {
     position: absolute;
     z-index: 10;
-    left: 100px;
+    left: 108px;
     bottom: 18px;
     padding: 9px 13px;
     border: 2px solid #b67a38;
@@ -639,8 +657,9 @@ h2.h1 {
 .garrison-controls {
     position: absolute;
     z-index: 10;
-    right: 104px;
+    left: 50%;
     bottom: 18px;
+    transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 7px;
@@ -675,6 +694,81 @@ h2.h1 {
 .garrison-controls button:hover,
 .shipyard-button:hover {
     background: #18566a;
+}
+
+.controls-toggle,
+.islands-button,
+.owned-islands-panel,
+.island-order-actions button {
+    border: 2px solid #b67a38;
+    border-radius: 7px;
+    background: rgba(52, 29, 18, .96);
+    color: #ffe3a3;
+    font: bold .78rem Arial, Helvetica, sans-serif;
+}
+
+.islands-button {
+    position: absolute;
+    z-index: 11;
+    right: 104px;
+    bottom: 18px;
+    padding: 9px 12px;
+    cursor: pointer;
+}
+
+.owned-islands-panel {
+    position: absolute;
+    z-index: 12;
+    right: 104px;
+    bottom: 62px;
+    width: min(330px, calc(100vw - 32px));
+    max-height: min(55vh, 430px);
+    overflow-y: auto;
+    padding: 12px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+}
+
+.owned-islands-panel[hidden] {
+    display: none;
+}
+
+.owned-islands-panel h2 {
+    margin: 0 0 8px;
+    font: bold 1rem Georgia, serif;
+}
+
+.owned-islands-panel ul {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    line-height: 1.5;
+}
+
+.owned-islands-panel label {
+    display: block;
+    margin: 8px 0 4px;
+}
+
+.owned-islands-panel select {
+    width: 100%;
+    padding: 6px;
+    border-radius: 4px;
+}
+
+.island-order-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.island-order-actions button {
+    flex: 1;
+    padding: 7px;
+    cursor: pointer;
+}
+
+.island-order-actions button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
 .shipyard-page {
@@ -779,6 +873,53 @@ h2.h1 {
     font: bold .8rem Arial, Helvetica, sans-serif;
 }
 
+.companion-upgrades {
+    margin-top: 28px;
+    padding: 18px;
+    border: 1px solid rgba(7, 29, 44, .16);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .38);
+    color: var(--ink);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.companion-upgrades h2 {
+    margin-top: 0;
+    color: #4a2d17;
+}
+
+#companion-ship-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.companion-ship-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid rgba(7, 29, 44, .16);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .56);
+    text-align: center;
+}
+
+.companion-ship-card h3,
+.companion-ship-card p {
+    margin: 2px;
+}
+
+.companion-ship-card .boton {
+    margin-top: 6px;
+}
+
+.companion-ship-card small {
+    color: #4a2d17;
+    font: bold .76rem Arial, Helvetica, sans-serif;
+}
+
 .game-page .footer {
     display: none;
 }
@@ -855,7 +996,7 @@ h2.h1 {
 
     .contenedor-barco {
         width: 100%;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 4px;
         padding: 5px 6px;
     }
@@ -876,21 +1017,23 @@ h2.h1 {
 
     .game-frame {
         min-height: 620px;
-        grid-template-rows: 160px minmax(460px, 1fr);
+        grid-template-rows: 180px minmax(460px, 1fr);
     }
 
     .game-topbar {
-        height: 160px;
+        height: 180px;
         grid-template-columns: 1fr 1fr;
-        grid-template-rows: 62px 82px;
+        grid-template-rows: 80px 82px;
         gap: 6px;
         padding: 6px 8px;
     }
 
     .contenedor-barco {
         grid-column: 1 / 3;
-        min-height: 58px;
-        padding: 5px 6px;
+        min-height: 78px;
+        padding: 4px 6px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px 4px;
     }
 
     .hud-icon {
@@ -903,6 +1046,12 @@ h2.h1 {
         width: 22px;
         height: 18px;
         flex-basis: 22px;
+    }
+
+    .hierro-icon {
+        width: 20px;
+        height: 18px;
+        flex-basis: 20px;
     }
 
     .game-title {
@@ -924,40 +1073,86 @@ h2.h1 {
     }
 
     .controls-panel {
-        top: 96px;
+        display: none;
+        z-index: 13;
+        top: 234px;
         left: 8px;
-        width: 180px;
-        font-size: .68rem;
+        width: min(280px, calc(100vw - 16px));
+        max-height: calc(100vh - 270px);
+        overflow-y: auto;
+        font-size: .76rem;
+    }
+
+    .controls-panel.is-open {
+        display: grid;
+    }
+
+    .controls-toggle {
+        position: absolute;
+        z-index: 13;
+        top: 188px;
+        left: 8px;
+        display: block;
+        padding: 8px 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
     }
 
     .action-buttons {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
         right: 8px;
-        bottom: 10px;
+        bottom: 8px;
+        gap: 7px;
     }
 
     .action-button {
-        width: 58px;
-        height: 58px;
+        width: 52px;
+        height: 52px;
+        border-width: 4px;
+        font-size: 1.1rem;
     }
 
     .shipyard-button {
         left: 8px;
-        bottom: 80px;
+        bottom: 10px;
     }
 
     .garrison-controls {
+        left: 8px;
         right: 8px;
-        bottom: 80px;
-        max-width: calc(100vw - 120px);
+        bottom: 78px;
+        transform: none;
+        max-width: none;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 5px;
-        padding: 6px;
-        font-size: .65rem;
+    }
+
+    .shipyard-button,
+    .back-button {
+        padding: 8px 10px;
+        font-size: .72rem;
     }
 
     .back-button {
-        left: 8px;
+        left: 100px;
+        bottom: 10px;
+    }
+
+    .islands-button {
+        right: 8px;
+        bottom: 148px;
+    }
+
+    .owned-islands-panel {
+        right: 8px;
+        bottom: 194px;
+        max-height: 42vh;
+    }
+
+    .back-button {
+        left: 100px;
         bottom: 10px;
     }
 

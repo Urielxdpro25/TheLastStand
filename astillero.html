@@ -12,11 +12,12 @@
     <main class="shipyard-container">
         <a class="shipyard-back" href="juego.html">← Volver al juego</a>
         <h1 class="h1">⚒ Astillero</h1>
-        <p class="p">Repara tu barco, mejora sus capacidades o construye otra nave para ampliar la tripulación.</p>
+        <p class="p">Repara tus barcos, mejora sus capacidades con hierro, madera y oro, o construye naves compañeras para escoltarte y defender tus islas.</p>
 
         <section class="shipyard-resources" aria-label="Estado de la flota">
             <p>Oro: <strong id="shipyard-gold">0</strong></p>
             <p>Madera: <strong id="shipyard-wood">0</strong></p>
+            <p>Hierro: <strong id="shipyard-iron">0</strong></p>
             <p>Tripulación: <strong id="shipyard-crew">0</strong></p>
             <p>Barcos: <strong id="shipyard-ships">1</strong></p>
             <p>Estado del casco: <strong id="shipyard-life">100%</strong></p>
@@ -57,6 +58,11 @@
                 <button class="boton" type="button" id="upgrade-sails-button">Mejorar velas</button>
                 <small id="sails-upgrade-cost"></small>
             </article>
+        </section>
+        <section class="companion-upgrades" aria-label="Mejoras de barcos compañeros">
+            <h2>Barcos compañeros</h2>
+            <p>Mejora sus cañones, casco y velas con hierro, madera y oro. También puedes reparar los barcos dañados.</p>
+            <div id="companion-ship-list"></div>
         </section>
     </main>
     <script src="Eliminado.js"></script>

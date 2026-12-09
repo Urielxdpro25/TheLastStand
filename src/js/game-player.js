@@ -74,15 +74,18 @@ TLS.player = (() => {
         if (nearestIsland.relleno) ownedFillerIslandCount += 1;
         oro += nearestIsland.loot.oro || 0;
         madera += nearestIsland.loot.madera || 0;
+        const ironLoot = nearestIsland.loot.hierro || Math.max(5, nearestIsland.nivel * 10);
+        hierro += ironLoot;
         hombres += recruitedMen;
         life = Math.min(100, life + 10);
         balas = Math.min(100, balas + 25);
         TLS.world.saveProgress();
         TLS.ui.updateHud();
+        TLS.ui.updateOwnedIslands();
         if (nearestIsland.relleno) {
-            TLS.ui.setStatus(`¡Conquistaste ${nearestIsland.nombre}! Produce ${FILLER_GOLD_PER_MINUTE} oro y ${FILLER_WOOD_PER_MINUTE} madera por minuto.`);
+            TLS.ui.setStatus(`¡Conquistaste ${nearestIsland.nombre}! +${ironLoot} hierro. Produce ${FILLER_GOLD_PER_MINUTE} oro y ${FILLER_WOOD_PER_MINUTE} madera por minuto.`);
         } else {
-            const lootMessage = `+${nearestIsland.loot.oro || 0} oro, +${nearestIsland.loot.madera || 0} madera`;
+            const lootMessage = `+${nearestIsland.loot.oro || 0} oro, +${nearestIsland.loot.madera || 0} madera, +${ironLoot} hierro`;
             TLS.ui.setStatus(
                 recruitedMen < 5
                     ? `¡Conquistaste ${nearestIsland.nombre}! ${lootMessage}. Tu flota llegó a su capacidad de ${playerShips.length * MAX_CREW_PER_SHIP} tripulantes; construye otro barco en el astillero.`
@@ -151,7 +154,49 @@ TLS.player = (() => {
             TLS.ui.setStatus("No se pudo guardar la mejora; se devolvieron los recursos.");
             return;
         }
+        TLS.ui.updateOwnedIslands();
         TLS.ui.setStatus(`Construiste un cañón en ${nearestIsland.nombre}. Sus defensas atacarán barcos enemigos cercanos.`);
+    }
+
+    async function assignCompanionToIsland() {
+        const selectedShipId = Number(document.getElementById("guard-ship-select").value);
+        const companion = playerShips.find((playerShip) => playerShip.id === selectedShipId && playerShip.id !== playerShips[0].id);
+        const islandId = document.getElementById("guard-island-select").value;
+        const island = islands.concat(fillerIslands).find((candidate) =>
+            String(candidate.id) === islandId && candidate.dueno === "Jugador"
+        );
+        if (!companion || !island) {
+            TLS.ui.setStatus("Elige un barco compañero y una isla conquistada.");
+            return;
+        }
+
+        const previousIslandId = companion.guardIslandId;
+        companion.guardIslandId = island.id;
+        if (!(await TLS.world.saveProgress())) {
+            companion.guardIslandId = previousIslandId;
+            TLS.ui.setStatus("No se pudo guardar la orden; el barco mantiene su misión anterior.");
+            return;
+        }
+        TLS.ui.updateOwnedIslands();
+        TLS.ui.setStatus(`El barco ${companion.id} va a proteger ${island.nombre}.`);
+    }
+
+    async function recallCompanion() {
+        const selectedShipId = Number(document.getElementById("guard-ship-select").value);
+        const companion = playerShips.find((playerShip) => playerShip.id === selectedShipId && playerShip.id !== playerShips[0].id);
+        if (!companion) {
+            TLS.ui.setStatus("Construye un barco compañero para darle órdenes.");
+            return;
+        }
+        const previousIslandId = companion.guardIslandId;
+        companion.guardIslandId = null;
+        if (!(await TLS.world.saveProgress())) {
+            companion.guardIslandId = previousIslandId;
+            TLS.ui.setStatus("No se pudo guardar la orden; el barco sigue protegiendo su isla.");
+            return;
+        }
+        TLS.ui.updateOwnedIslands();
+        TLS.ui.setStatus(`El barco ${companion.id} vuelve a escoltarte.`);
     }
 
     function shootBullet() {
@@ -171,10 +216,19 @@ TLS.player = (() => {
     }
 
     function update() {
+        const previousX = ship.x;
+        const previousY = ship.y;
         if (moveKeys.ArrowUp) ship.y -= ship.speed;
         if (moveKeys.ArrowDown) ship.y += ship.speed;
         if (moveKeys.ArrowLeft) ship.x -= ship.speed;
         if (moveKeys.ArrowRight) ship.x += ship.speed;
+        const movementX = ship.x - previousX;
+        const movementY = ship.y - previousY;
+        if (movementX || movementY) {
+            const movementLength = Math.hypot(movementX, movementY);
+            playerHeading.x = movementX / movementLength;
+            playerHeading.y = movementY / movementLength;
+        }
 
         TLS.world.generateNearbyChunks();
 
@@ -201,6 +255,7 @@ TLS.player = (() => {
 
         const now = Date.now();
         TLS.factions.updateFactionShips(allIslands, now, shipCenterX, shipCenterY);
+        updateCompanionShips(allIslands, now, shipCenterX, shipCenterY);
         if (now - lastCoordinateUpdateAt >= 250) {
             document.getElementById("coordinates-value").textContent =
                 `Barco: X ${Math.round(shipCenterX)}, Y ${Math.round(shipCenterY)}`;
@@ -249,12 +304,12 @@ TLS.player = (() => {
             projectile.x += projectile.vx;
             projectile.y += projectile.vy;
 
-            if (
-                Math.hypot(
-                    projectile.x - shipCenterX,
-                    projectile.y - shipCenterY
-                ) < ship.width * .4
-            ) {
+            if (hitCompanion(projectile)) {
+                enemyProjectiles.splice(i, 1);
+                continue;
+            }
+
+            if (Math.hypot(projectile.x - shipCenterX, projectile.y - shipCenterY) < ship.width * .4) {
                 const damageReduction = Math.min(.5, playerShips[0].hullLevel * .1);
                 const damageReceived = Math.max(1, Math.round(projectile.damage * (1 - damageReduction)));
                 life = Math.max(0, life - damageReceived);
@@ -274,11 +329,84 @@ TLS.player = (() => {
         }
     }
 
+    function updateCompanionShips(allIslands, now, playerCenterX, playerCenterY) {
+        playerShips.slice(1).forEach((companion, index) => {
+            if (companion.currentHealth <= 0) return;
+            let targetX;
+            let targetY;
+            let guardIsland = null;
+            if (companion.guardIslandId !== null && companion.guardIslandId !== undefined) {
+                const assignedIsland = allIslands.find((island) => island.id === companion.guardIslandId);
+                if (assignedIsland && assignedIsland.dueno !== "Jugador") companion.guardIslandId = null;
+                else guardIsland = assignedIsland || null;
+            }
+
+            if (guardIsland) {
+                targetX = guardIsland.worldX + Math.cos(index * 2.4) * 150;
+                targetY = guardIsland.worldY + Math.sin(index * 2.4) * 150;
+            } else {
+                const behindX = playerCenterX - playerHeading.x * (150 + index * 75);
+                const behindY = playerCenterY - playerHeading.y * (150 + index * 75);
+                targetX = behindX - playerHeading.y * ((index % 2 ? 1 : -1) * 55);
+                targetY = behindY + playerHeading.x * ((index % 2 ? 1 : -1) * 55);
+            }
+
+            const distanceToTarget = Math.hypot(targetX - companion.worldX, targetY - companion.worldY);
+            const companionSpeed = 3.5 + companion.speedLevel * .5;
+            if (distanceToTarget > 45) {
+                companion.worldX += ((targetX - companion.worldX) / distanceToTarget) * Math.min(companionSpeed, distanceToTarget);
+                companion.worldY += ((targetY - companion.worldY) / distanceToTarget) * Math.min(companionSpeed, distanceToTarget);
+            }
+
+            if (now - (companion.lastAttackAt || 0) < TLS.config.COMPANION_ATTACK_COOLDOWN) return;
+            const target = factionShips
+                .filter((factionShip) => !factionShip.sunk && factionShip.faction.hostileToPlayer)
+                .map((factionShip) => ({
+                    ship: factionShip,
+                    distance: Math.hypot(factionShip.worldX - companion.worldX, factionShip.worldY - companion.worldY),
+                }))
+                .filter(({ distance }) => distance <= TLS.config.COMPANION_ATTACK_RANGE)
+                .filter(({ ship: enemy }) => !guardIsland || Math.hypot(enemy.worldX - guardIsland.worldX, enemy.worldY - guardIsland.worldY) <= TLS.config.ISLAND_CANNON_RANGE)
+                .sort((a, b) => a.distance - b.distance)[0];
+            if (!target) return;
+
+            TLS.factions.setFactionHostile(target.ship.factionId);
+            const damage = 160 + companion.cannonLevel * 100;
+            target.ship.currentHealth = Math.max(0, target.ship.currentHealth - damage);
+            target.ship.sunk = target.ship.currentHealth === 0;
+            companion.lastAttackAt = now;
+            TLS.factions.saveFactionShips();
+            TLS.ui.setStatus(
+                target.ship.sunk
+                    ? `¡El barco compañero ${companion.id} hundió a ${target.ship.nombre}!`
+                    : `El barco compañero ${companion.id} disparó a ${target.ship.nombre}.`
+            );
+        });
+    }
+
+    function hitCompanion(projectile) {
+        const target = playerShips.slice(1).find((companion) =>
+            companion.currentHealth > 0 &&
+            Math.hypot(projectile.x - companion.worldX, projectile.y - companion.worldY) < 38
+        );
+        if (!target) return false;
+        const maxHealth = 100 + target.hullLevel * 20;
+        const damage = Math.max(5, Math.round(projectile.damage * (1 - target.hullLevel * .1)));
+        target.currentHealth = Math.max(0, (Number.isFinite(target.currentHealth) ? target.currentHealth : maxHealth) - damage);
+        TLS.world.saveProgress();
+        TLS.ui.setStatus(target.currentHealth === 0
+            ? `¡El barco compañero ${target.id} fue hundido! Repáralo en el astillero.`
+            : `Un disparo alcanzó al barco compañero ${target.id}: ${target.currentHealth}/${maxHealth} de vida.`);
+        return true;
+    }
+
     return {
         produceFillerResources,
         conquerNearestIsland,
         leaveMenOnIsland,
         buildIslandCannon,
+        assignCompanionToIsland,
+        recallCompanion,
         shootBullet,
         update,
     };

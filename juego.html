@@ -35,6 +35,10 @@
                         <span class="hud-icon madera-icon" aria-hidden="true"></span>
                         <span class="hud-value" id="wood-value">0</span>
                     </div>
+                    <div class="hud-item" aria-label="Hierro">
+                        <span class="hud-icon hierro-icon" aria-hidden="true"></span>
+                        <span class="hud-value" id="iron-value">0</span>
+                    </div>
                 </div>
 
                 <a class="game-title" href="index.html" aria-label="Volver al inicio">
@@ -52,13 +56,17 @@
 
             <canvas class="canvas" id="canvas" width="1200" height="800" aria-label="Mapa y minimapa del juego de The Last Stand"></canvas>
 
-            <aside class="controls-panel" aria-label="Controles del juego">
+            <button class="controls-toggle" id="controls-toggle" type="button" aria-expanded="false" aria-controls="game-controls">
+                ☰ Controles
+            </button>
+            <aside class="controls-panel" id="game-controls" aria-label="Controles del juego">
                 <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Mover nave</span>
                 <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Dirección</span>
                 <span><kbd>T</kbd> Disparar</span>
                 <span><kbd>E</kbd> Conquistar isla</span>
                 <span><kbd>G</kbd> Dejar hombres (cantidad indicada)</span>
                 <span><kbd>C</kbd> Construir cañón en isla</span>
+                <span>Los barcos compañeros te escoltan y atacan barcos hostiles.</span>
             </aside>
 
             <div class="action-buttons" aria-label="Acciones rápidas">
@@ -72,6 +80,22 @@
                 <button type="button" id="garrison-button">Dejar (G)</button>
                 <button type="button" id="cannon-button">Cañón (C)</button>
             </div>
+
+            <button class="islands-button" type="button" id="islands-toggle" aria-expanded="false" aria-controls="owned-islands-panel">
+                Islas propias
+            </button>
+            <section class="owned-islands-panel" id="owned-islands-panel" aria-label="Islas conquistadas" hidden>
+                <h2>Mis islas</h2>
+                <ul id="owned-islands-list"></ul>
+                <label for="guard-ship-select">Barco compañero</label>
+                <select id="guard-ship-select"></select>
+                <label for="guard-island-select">Isla a cuidar</label>
+                <select id="guard-island-select"></select>
+                <div class="island-order-actions">
+                    <button type="button" id="guard-island-button">Enviar a cuidar</button>
+                    <button type="button" id="follow-player-button">Volver a escoltarme</button>
+                </div>
+            </section>
 
             <a class="shipyard-button" href="astillero.html">⚒ Astillero</a>
             <a class="back-button" href="index.html" aria-label="Volver al inicio">← Inicio</a>
