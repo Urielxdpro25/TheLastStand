@@ -48,14 +48,14 @@
 
                 <div class="game-status">
                     <div id="game-status" role="status" aria-live="polite">
-                        Acerca tu barco a una isla y presiona E para conquistarla.
+                        Acerca tu barco a un mercante para recibir un mapa, o a una isla para conquistarla.
                     </div>
                     <div class="game-coordinates" id="coordinates-value">Barco: X 0, Y 0</div>
                 </div>
             </header>
 
             <canvas class="canvas" id="canvas" width="1200" height="800" aria-label="Mapa y minimapa del juego de The Last Stand"></canvas>
-
+            
             <button class="controls-toggle" id="controls-toggle" type="button" aria-expanded="false" aria-controls="game-controls">
                 ☰ Controles
             </button>
@@ -63,7 +63,7 @@
                 <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Mover nave</span>
                 <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Dirección</span>
                 <span><kbd>T</kbd> Disparar</span>
-                <span><kbd>E</kbd> Conquistar isla</span>
+                <span><kbd>E</kbd> Recibir mapa / conquistar isla</span>
                 <span><kbd>G</kbd> Dejar hombres (cantidad indicada)</span>
                 <span><kbd>C</kbd> Construir cañón en isla</span>
                 <span>Los barcos compañeros te escoltan y atacan barcos hostiles.</span>
@@ -71,7 +71,7 @@
 
             <div class="action-buttons" aria-label="Acciones rápidas">
                 <button class="action-button action-shoot" type="button" id="shoot-button" aria-label="Disparar">T</button>
-                <button class="action-button action-conquer" type="button" id="conquer-button" aria-label="Conquistar isla">E</button>
+                <button class="action-button action-conquer" type="button" id="conquer-button" aria-label="Recibir mapa o conquistar isla">E</button>
             </div>
 
             <div class="garrison-controls" aria-label="Defensas de isla">
@@ -84,6 +84,9 @@
             <button class="islands-button" type="button" id="islands-toggle" aria-expanded="false" aria-controls="owned-islands-panel">
                 Islas propias
             </button>
+            <button class="maps-button" type="button" id="maps-toggle" aria-expanded="false" aria-controls="owned-maps-panel">
+                Mapas (0/8)
+            </button>
             <section class="owned-islands-panel" id="owned-islands-panel" aria-label="Islas conquistadas" hidden>
                 <h2>Mis islas</h2>
                 <ul id="owned-islands-list"></ul>
@@ -95,6 +98,11 @@
                     <button type="button" id="guard-island-button">Enviar a cuidar</button>
                     <button type="button" id="follow-player-button">Volver a escoltarme</button>
                 </div>
+            </section>
+
+            <section class="owned-maps-panel" id="owned-maps-panel" aria-label="Mapas de islas especiales" hidden>
+                <h2>Mapas de islas especiales</h2>
+                <ul id="owned-maps-list"></ul>
             </section>
 
             <a class="shipyard-button" href="astillero.html">⚒ Astillero</a>

@@ -65,5 +65,26 @@ TLS.ui = (() => {
         document.getElementById("follow-player-button").disabled = companions.length === 0;
     }
 
-    return { setStatus, updateHud, updateOwnedIslands };
+    function updateMaps() {
+        const list = document.getElementById("owned-maps-list");
+        const maps = islands.filter((island) => ownedMapIds[island.id] === true);
+        list.replaceChildren();
+
+        if (maps.length === 0) {
+            const item = document.createElement("li");
+            item.textContent = "Aún no tienes mapas. Busca un barco mercante.";
+            list.append(item);
+        } else {
+            maps.forEach((island) => {
+                const item = document.createElement("li");
+                item.textContent = `${island.nombre} · X ${Math.round(island.worldX)}, Y ${Math.round(island.worldY)}`;
+                list.append(item);
+            });
+        }
+
+        document.getElementById("maps-toggle").textContent =
+            `Mapas (${maps.length}/${islands.length})`;
+    }
+
+    return { setStatus, updateHud, updateOwnedIslands, updateMaps };
 })();

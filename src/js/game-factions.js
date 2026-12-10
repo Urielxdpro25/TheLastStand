@@ -1,5 +1,8 @@
 TLS.factions = (() => {
     function initialize(loadedFactions, loadedFactionShips, savedFactionShips, savedHostileFactionIds) {
+        enemyPatrols = [];
+        patrolSpawnCount = 0;
+        lastPatrolSpawnAt = Date.now();
         hostileFactionIds = new Set(savedHostileFactionIds);
         factions = loadedFactions.map((faction) => ({
             ...faction,
@@ -80,6 +83,72 @@ TLS.factions = (() => {
         return Math.max(4, Math.round(attacker.ataque / 35 - defenderDefense / 100));
     }
 
+    function spawnEnemyPatrols(now, playerCenterX, playerCenterY) {
+        if (now - lastPatrolSpawnAt < PATROL_INTERVAL_MS || factionShips.length === 0) return;
+
+        for (let index = 0; index < PATROL_COUNT; index++) {
+            const template = factionShips[(patrolSpawnCount + index) % factionShips.length];
+            const angle = (Math.PI * 2 * (patrolSpawnCount + index)) / factionShips.length;
+            const radius = PATROL_ORBIT_RADIUS + index * 90;
+            enemyPatrols.push({
+                ...template,
+                patrolId: `patrol-${patrolSpawnCount}-${index}`,
+                patrolIndex: patrolSpawnCount + index,
+                nombre: `${template.nombre} de patrulla`,
+                worldX: playerCenterX + Math.cos(angle) * radius,
+                worldY: playerCenterY + Math.sin(angle) * radius,
+                currentHealth: template.maxHealth,
+                maxHealth: template.maxHealth,
+                sunk: false,
+                hostileToPlayer: true,
+                isPatrol: true,
+                lastAttackAt: 0,
+            });
+        }
+
+        patrolSpawnCount += PATROL_COUNT;
+        lastPatrolSpawnAt = now;
+        TLS.ui.setStatus("Una patrulla enemiga apareció cerca de tu barco.");
+    }
+
+    function updateEnemyPatrols(now, playerCenterX, playerCenterY) {
+        spawnEnemyPatrols(now, playerCenterX, playerCenterY);
+
+        for (const patrol of enemyPatrols) {
+            if (patrol.sunk) continue;
+
+            const orbitAngle = now / 9000 + patrol.patrolIndex * 2.1;
+            const targetX = playerCenterX + Math.cos(orbitAngle) * PATROL_ORBIT_RADIUS;
+            const targetY = playerCenterY + Math.sin(orbitAngle) * PATROL_ORBIT_RADIUS;
+            moveFactionShip(patrol, targetX, targetY, 80);
+
+            const distanceToPlayer = Math.hypot(
+                playerCenterX - patrol.worldX,
+                playerCenterY - patrol.worldY
+            );
+            if (
+                distanceToPlayer > PATROL_ATTACK_RANGE ||
+                now - patrol.lastAttackAt < 1800
+            ) {
+                continue;
+            }
+
+            const dx = playerCenterX - patrol.worldX;
+            const dy = playerCenterY - patrol.worldY;
+            const distance = Math.hypot(dx, dy) || 1;
+            enemyProjectiles.push({
+                factionName: patrol.factionName,
+                damage: Math.max(4, Math.round(patrol.ataque / 50)),
+                size: 12,
+                x: patrol.worldX,
+                y: patrol.worldY,
+                vx: (dx / distance) * 8,
+                vy: (dy / distance) * 8,
+            });
+            patrol.lastAttackAt = now;
+        }
+    }
+
     function updateIslandDefenses(allIslands, now, playerCenterX, playerCenterY) {
         for (const isla of allIslands) {
             const garrison = isla.guarnicion;
@@ -116,6 +185,8 @@ TLS.factions = (() => {
     }
 
     function updateFactionShips(allIslands, now, playerCenterX, playerCenterY) {
+        updateEnemyPatrols(now, playerCenterX, playerCenterY);
+
         for (const ship of factionShips) {
             if (ship.sunk) continue;
 

@@ -20,7 +20,46 @@ TLS.player = (() => {
         TLS.world.saveProgress();
     }
 
-    function conquerNearestIsland() {
+    async function receiveMapFromMerchant() {
+        if (!nearestMerchant) return false;
+
+        const targetIsland = islands.find((isla) => isla.id === nearestMerchant.islandId);
+        if (!targetIsland) {
+            TLS.ui.setStatus("Este barco mercante no tiene un mapa disponible.");
+            return true;
+        }
+        if (ownedMapIds[targetIsland.id] === true) {
+            TLS.ui.setStatus(`Ya tienes el mapa de ${targetIsland.nombre}.`);
+            return true;
+        }
+
+        const previousMapState = ownedMapIds[targetIsland.id];
+        const previousDiscoveryState = targetIsland.descubierta;
+        ownedMapIds[targetIsland.id] = true;
+        targetIsland.descubierta = true;
+        discoveredIslandIds[targetIsland.id] = true;
+        const saveResults = await Promise.all([
+            TLS.storage.save("islands", "maps", ownedMapIds),
+            TLS.storage.save("islands", "discovered", discoveredIslandIds),
+        ]);
+        if (!saveResults.every(Boolean)) {
+            if (previousMapState === undefined) delete ownedMapIds[targetIsland.id];
+            else ownedMapIds[targetIsland.id] = previousMapState;
+            targetIsland.descubierta = previousDiscoveryState;
+            if (previousDiscoveryState) discoveredIslandIds[targetIsland.id] = true;
+            else delete discoveredIslandIds[targetIsland.id];
+            TLS.ui.setStatus("No se pudo guardar el mapa; inténtalo de nuevo.");
+            return true;
+        }
+
+        TLS.ui.updateMaps();
+        TLS.ui.setStatus(`El barco mercante te entregó el mapa de ${targetIsland.nombre}. Coordenadas: X ${Math.round(targetIsland.worldX)}, Y ${Math.round(targetIsland.worldY)}.`);
+        return true;
+    }
+
+    async function conquerNearestIsland() {
+        if (await receiveMapFromMerchant()) return;
+
         if (!nearestIsland) {
             TLS.ui.setStatus("No hay ninguna isla cerca.");
             return;
@@ -236,10 +275,20 @@ TLS.player = (() => {
         world.cameraY = ship.y + ship.height / 2 - canvas.height / 2;
 
         nearestIsland = null;
+        nearestMerchant = null;
         let nearestDistance = 92;
+        let nearestMerchantDistance = 135;
         const shipCenterX = ship.x + ship.width / 2;
         const shipCenterY = ship.y + ship.height / 2;
         const allIslands = islands.concat(fillerIslands);
+
+        merchantShips.forEach((merchant) => {
+            const distance = Math.hypot(shipCenterX - merchant.worldX, shipCenterY - merchant.worldY);
+            if (distance < nearestMerchantDistance) {
+                nearestMerchantDistance = distance;
+                nearestMerchant = merchant;
+            }
+        });
 
         allIslands.forEach((isla) => {
             const islandCenterX = isla.worldX;
@@ -267,7 +316,7 @@ TLS.player = (() => {
             bullet.x += bullet.vx;
             bullet.y += bullet.vy;
 
-            const target = factionShips.find((ship) =>
+            const target = factionShips.concat(enemyPatrols).find((ship) =>
                 !ship.sunk &&
                 Math.hypot(
                     bullet.x + bullet.size / 2 - ship.worldX,
@@ -275,7 +324,7 @@ TLS.player = (() => {
                 ) < ship.width * .4
             );
             if (target) {
-                TLS.factions.setFactionHostile(target.factionId);
+                if (!target.isPatrol) TLS.factions.setFactionHostile(target.factionId);
                 const damage = Math.max(120, bullet.damage - target.defensa * .25);
                 target.currentHealth = Math.max(0, target.currentHealth - damage);
                 target.sunk = target.currentHealth === 0;
@@ -359,8 +408,11 @@ TLS.player = (() => {
             }
 
             if (now - (companion.lastAttackAt || 0) < TLS.config.COMPANION_ATTACK_COOLDOWN) return;
-            const target = factionShips
-                .filter((factionShip) => !factionShip.sunk && factionShip.faction.hostileToPlayer)
+            const target = factionShips.concat(enemyPatrols)
+                .filter((factionShip) =>
+                    !factionShip.sunk &&
+                    (factionShip.faction.hostileToPlayer || factionShip.isPatrol)
+                )
                 .map((factionShip) => ({
                     ship: factionShip,
                     distance: Math.hypot(factionShip.worldX - companion.worldX, factionShip.worldY - companion.worldY),
@@ -370,7 +422,7 @@ TLS.player = (() => {
                 .sort((a, b) => a.distance - b.distance)[0];
             if (!target) return;
 
-            TLS.factions.setFactionHostile(target.ship.factionId);
+            if (!target.ship.isPatrol) TLS.factions.setFactionHostile(target.ship.factionId);
             const damage = 160 + companion.cannonLevel * 100;
             target.ship.currentHealth = Math.max(0, target.ship.currentHealth - damage);
             target.ship.sunk = target.ship.currentHealth === 0;

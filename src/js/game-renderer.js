@@ -90,7 +90,44 @@ TLS.renderer = (() => {
             ctx.textAlign = "start";
         });
 
-        factionShips.forEach((ship) => {
+        merchantShips.forEach((merchant) => {
+            const centerX = merchant.worldX - world.cameraX;
+            const centerY = merchant.worldY - world.cameraY;
+            if (
+                centerX < -merchant.width ||
+                centerX > canvas.width + merchant.width ||
+                centerY < -merchant.height ||
+                centerY > canvas.height + merchant.height
+            ) {
+                return;
+            }
+
+            const merchantX = centerX - merchant.width / 2;
+            const merchantY = centerY - merchant.height / 2;
+            if (merchant.image.complete && merchant.image.naturalWidth > 0) {
+                ctx.drawImage(merchant.image, merchantX, merchantY, merchant.width, merchant.height);
+            } else {
+                ctx.fillStyle = "#d3ae67";
+                ctx.beginPath();
+                ctx.moveTo(centerX, merchantY);
+                ctx.lineTo(merchantX + merchant.width, centerY + merchant.height * .35);
+                ctx.lineTo(centerX, merchantY + merchant.height);
+                ctx.lineTo(merchantX, centerY + merchant.height * .35);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.fillStyle = "#fff0bd";
+            ctx.strokeStyle = "rgba(3, 20, 32, .85)";
+            ctx.lineWidth = 3;
+            ctx.font = "bold 11px Arial";
+            ctx.textAlign = "center";
+            ctx.strokeText(merchant.nombre, centerX, merchantY - 5, 150);
+            ctx.fillText(merchant.nombre, centerX, merchantY - 5, 150);
+            ctx.textAlign = "start";
+        });
+
+        factionShips.concat(enemyPatrols).forEach((ship) => {
             if (ship.sunk) return;
 
             const centerX = ship.worldX - world.cameraX;
@@ -109,7 +146,7 @@ TLS.renderer = (() => {
             if (ship.image.complete && ship.image.naturalWidth > 0) {
                 ctx.drawImage(ship.image, shipX, shipY, ship.width, ship.height);
             } else {
-                ctx.fillStyle = ship.faction.hostileToPlayer ? "#9b2828" : "#d1b16e";
+                ctx.fillStyle = ship.faction.hostileToPlayer || ship.isPatrol ? "#9b2828" : "#d1b16e";
                 ctx.beginPath();
                 ctx.moveTo(centerX, shipY);
                 ctx.lineTo(shipX + ship.width, centerY + ship.height * .35);
@@ -122,7 +159,7 @@ TLS.renderer = (() => {
             const barWidth = 64;
             ctx.fillStyle = "rgba(24, 17, 15, .9)";
             ctx.fillRect(centerX - barWidth / 2, shipY - 19, barWidth, 5);
-            ctx.fillStyle = ship.faction.hostileToPlayer ? "#e45b4b" : "#80c989";
+            ctx.fillStyle = ship.faction.hostileToPlayer || ship.isPatrol ? "#e45b4b" : "#80c989";
             ctx.fillRect(
                 centerX - barWidth / 2,
                 shipY - 19,
@@ -293,7 +330,7 @@ TLS.renderer = (() => {
             }
         }
 
-        for (const factionShip of factionShips) {
+        for (const factionShip of factionShips.concat(enemyPatrols)) {
             if (factionShip.sunk) continue;
             const dx = factionShip.worldX - shipCenterX;
             const dy = factionShip.worldY - shipCenterY;
@@ -301,11 +338,30 @@ TLS.renderer = (() => {
 
             const markerX = centerX + (dx / MINIMAP_RANGE) * radius;
             const markerY = centerY + (dy / MINIMAP_RANGE) * radius;
-            ctx.fillStyle = factionShip.faction.hostileToPlayer ? "#ff5147" : "#ff9f57";
+            ctx.fillStyle = factionShip.faction.hostileToPlayer || factionShip.isPatrol
+                ? "#ff5147"
+                : "#ff9f57";
             ctx.beginPath();
             ctx.moveTo(markerX, markerY - 6 * scale);
             ctx.lineTo(markerX + 5 * scale, markerY + 4 * scale);
             ctx.lineTo(markerX - 5 * scale, markerY + 4 * scale);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        for (const merchant of merchantShips) {
+            const dx = merchant.worldX - shipCenterX;
+            const dy = merchant.worldY - shipCenterY;
+            if (Math.hypot(dx, dy) > MINIMAP_RANGE) continue;
+
+            const markerX = centerX + (dx / MINIMAP_RANGE) * radius;
+            const markerY = centerY + (dy / MINIMAP_RANGE) * radius;
+            ctx.fillStyle = "#ffd36f";
+            ctx.beginPath();
+            ctx.moveTo(markerX, markerY - 6 * scale);
+            ctx.lineTo(markerX + 6 * scale, markerY);
+            ctx.lineTo(markerX, markerY + 6 * scale);
+            ctx.lineTo(markerX - 6 * scale, markerY);
             ctx.closePath();
             ctx.fill();
         }

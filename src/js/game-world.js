@@ -58,6 +58,23 @@ TLS.world = (() => {
         TLS.ui.setStatus(`Descubriste ${isla.nombre}. Coordenadas: X ${Math.round(isla.worldX)}, Y ${Math.round(isla.worldY)}.`);
     }
 
+    function initializeMerchantShips() {
+        merchantShips = islands.map((isla, index) => {
+            const angle = (Math.PI * 2 * index) / islands.length;
+            const radius = 2600 + (index % 2) * 500;
+            return {
+                id: `merchant-${isla.id}`,
+                islandId: isla.id,
+                nombre: "Barco mercante",
+                worldX: Math.cos(angle) * radius,
+                worldY: Math.sin(angle) * radius,
+                width: 76,
+                height: 76,
+                image: merchantShipImage,
+            };
+        });
+    }
+
     async function loadIslands() {
         try {
             const [islandsResponse, factionsResponse, factionShipsResponse] = await Promise.all([
@@ -70,6 +87,7 @@ TLS.world = (() => {
             if (!factionShipsResponse.ok) throw new Error("No se pudo cargar el JSON de barcos de facciones");
             islandOwners = await TLS.storage.get("islands", "owners") || {};
             discoveredIslandIds = await TLS.storage.get("islands", "discovered") || {};
+            ownedMapIds = await TLS.storage.get("islands", "maps") || {};
             const savedProgress = await TLS.storage.get("player", "progress");
             const savedFactionShips = await TLS.storage.get("factions", "ships") || {};
             const savedHostileFactionIds = await TLS.storage.get("factions", "hostileIds") || [];
@@ -88,7 +106,7 @@ TLS.world = (() => {
             islands = loadedIslands.map((isla, index) => ({
                 ...isla,
                 dueno: islandOwners[isla.id] ?? isla.dueno,
-                descubierta: discoveredIslandIds[isla.id] === true,
+                descubierta: discoveredIslandIds[isla.id] === true || ownedMapIds[isla.id] === true,
                 width: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
                 height: isla.tamano === "enorme" ? 150 : isla.tamano === "grande" ? 135 : 118,
                 worldX: islandPositions[index][0],
@@ -102,6 +120,7 @@ TLS.world = (() => {
             islands.forEach((isla, index) => {
                 isla.image.src = `src/Islas/${islandImageNames[index]}`;
             });
+            initializeMerchantShips();
 
             if (savedProgress) {
                 const savedShips = Array.isArray(savedProgress.barcos) ? savedProgress.barcos : [];
@@ -164,7 +183,8 @@ TLS.world = (() => {
             });
             TLS.ui.updateHud();
             TLS.ui.updateOwnedIslands();
-            TLS.ui.setStatus("Islas cargadas. Acerca tu barco y presiona E.");
+            TLS.ui.updateMaps();
+            TLS.ui.setStatus("Islas cargadas. Acerca tu barco a un mercante para recibir un mapa.");
             if (life <= 0) TLS.storage.recoverAtFirstIsland();
         } catch (error) {
             console.error(error);

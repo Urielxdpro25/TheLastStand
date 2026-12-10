@@ -19,6 +19,12 @@ TLS.controls = (() => {
             panel.hidden = !isExpanded;
             document.getElementById("islands-toggle").setAttribute("aria-expanded", String(isExpanded));
         });
+        document.getElementById("maps-toggle").addEventListener("click", () => {
+            const panel = document.getElementById("owned-maps-panel");
+            const isExpanded = panel.hidden;
+            panel.hidden = !isExpanded;
+            document.getElementById("maps-toggle").setAttribute("aria-expanded", String(isExpanded));
+        });
 
         window.addEventListener("keydown", (event) => {
             const key = event.key;

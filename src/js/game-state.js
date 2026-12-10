@@ -17,20 +17,26 @@ const lastIslandCannonAttackAt = {};
 const MAX_CREW_PER_SHIP = 100;
 let islands = [];
 let fillerIslands = [];
+let merchantShips = [];
 let islandOwners = {};
+let ownedMapIds = {};
 let firstCapturedIslandId = null;
 let firstCapturedIsland = null;
 let factions = [];
 let factionShips = [];
+let enemyPatrols = [];
 let enemyProjectiles = [];
 let hostileFactionIds = new Set();
 let discoveredIslandIds = {};
 let ownedFillerIslandCount = 0;
 let fillerProductionProgressMs = 0;
 let nearestIsland = null;
+let nearestMerchant = null;
 let lastStatus = "";
 let lastCoordinateUpdateAt = 0;
 let lastFactionStateSaveAt = 0;
+let lastPatrolSpawnAt = 0;
+let patrolSpawnCount = 0;
 const world = { cameraX: 0, cameraY: 0 };
 const playerHeading = { x: 0, y: -1 };
 TLS.config = Object.freeze({
@@ -56,6 +62,10 @@ TLS.config = Object.freeze({
     FACTION_ATTACK_RANGE: 750,
     FACTION_RIVAL_RANGE: 1200,
     FACTION_CAPTURE_RANGE: 140,
+    PATROL_INTERVAL_MS: 300_000,
+    PATROL_COUNT: 2,
+    PATROL_ORBIT_RADIUS: 650,
+    PATROL_ATTACK_RANGE: 750,
 });
 const {
     CHUNK_SIZE,
@@ -72,6 +82,10 @@ const {
     FACTION_ATTACK_RANGE,
     FACTION_RIVAL_RANGE,
     FACTION_CAPTURE_RANGE,
+    PATROL_INTERVAL_MS,
+    PATROL_COUNT,
+    PATROL_ORBIT_RADIUS,
+    PATROL_ATTACK_RANGE,
 } = TLS.config;
 const generatedChunks = new Set();
 let lastFillerProductionAt = Date.now();
@@ -82,6 +96,8 @@ const shipImage = new Image();
 shipImage.src = "barco.png";
 const companionShipImage = new Image();
 companionShipImage.src = "src/barcos_piratas_enemigos/Compañero.png";
+const merchantShipImage = new Image();
+merchantShipImage.src = "src/barcos_piratas_enemigos/Barco Mercante.png";
 const oceanImage = new Image();
 oceanImage.src = "MarDeFondo.jpeg";
 
