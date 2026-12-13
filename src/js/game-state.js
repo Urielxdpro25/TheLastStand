@@ -90,14 +90,14 @@ const {
 const generatedChunks = new Set();
 let lastFillerProductionAt = Date.now();
 const fillerIslandImage = new Image();
-fillerIslandImage.src = "src/Islas/Isla-relleno.jpeg";
+fillerIslandImage.src = "src/sprites/isla-relleno.png";
 
 const shipImage = new Image();
 shipImage.src = "barco.png";
 const companionShipImage = new Image();
-companionShipImage.src = "src/barcos_piratas_enemigos/Compañero.png";
+companionShipImage.src = "src/sprites/companero.png";
 const merchantShipImage = new Image();
-merchantShipImage.src = "src/barcos_piratas_enemigos/Barco Mercante.png";
+merchantShipImage.src = "src/sprites/mercante.png";
 const oceanImage = new Image();
 oceanImage.src = "MarDeFondo.jpeg";
 
@@ -136,7 +136,7 @@ const ship = {
 
 const shootDirection = { x: 0, y: -1 };
 const bullets = [];
-const shootCooldown = 2000; // milisegundos entre disparos
+const shootCooldown = 1100; // milisegundos entre disparos
 let nextShootTime = 0;
 const moveKeys = {
     ArrowUp: false,
@@ -144,3 +144,5 @@ const moveKeys = {
     ArrowLeft: false,
     ArrowRight: false,
 };
+const velocity = { x: 0, y: 0 };
+const stick = { x: 0, y: 0 }; // joystick táctil, de -1 a 1

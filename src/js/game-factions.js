@@ -21,7 +21,7 @@ TLS.factions = (() => {
                 image.onerror = null;
                 image.src = "barco.png";
             };
-            image.src = `src/barcos_piratas_enemigos/${factionShipImageNames[faction.id] || "calavera-marron.png"}`;
+            image.src = `src/sprites/${factionShipImageNames[faction.id] || "calavera-marron.png"}`;
 
             return {
                 ...shipTemplate,
@@ -172,6 +172,8 @@ TLS.factions = (() => {
             );
             target.ship.sunk = target.ship.currentHealth === 0;
             lastIslandCannonAttackAt[isla.id] = now;
+            TLS.fx.tracer(isla.worldX, isla.worldY, target.ship.worldX, target.ship.worldY);
+            if (target.ship.sunk) TLS.fx.sinkReward(target.ship);
             saveFactionShips();
 
             if (Math.hypot(playerCenterX - isla.worldX, playerCenterY - isla.worldY) <= TLS.config.ISLAND_CANNON_RANGE * 2) {

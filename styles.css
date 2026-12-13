@@ -1216,3 +1216,58 @@ h2.h1 {
         transition: none;
     }
 }
+
+/* Mejoras de la pantalla de juego */
+.game-page .game-frame { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.game-page .main-content { min-height: 0; }
+.game-page .canvas { min-height: 0; }
+.game-page .game-topbar { height: auto; min-height: 84px; grid-template-columns: minmax(0, 480px) minmax(0, 1fr) minmax(0, 380px); }
+.game-page .contenedor-barco { min-height: 68px; }
+.game-page .game-title { min-height: 52px; }
+.game-page .hud-icon { all: unset; font-size: 1.35rem; line-height: 1; }
+.vida-icon::before, .vida-icon::after { content: none; }
+.game-page .vida-icon::before { content: "❤️"; position: static; background: none; width: auto; height: auto; }
+.municion-icon::before { content: "💣"; }
+.tripulacion-icon::before { content: "👥"; }
+.oro-icon::before { content: "🪙"; }
+.madera-icon::before { content: "🪵"; }
+.hierro-icon::before { content: "⛓️"; }
+.life-bar { width: 48px; height: 7px; border-radius: 4px; background: #2a130c; overflow: hidden; }
+.life-bar i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #e8483f, #ffb057); transition: width .25s; }
+
+.game-page .controls-toggle { display: block; position: absolute; z-index: 13; left: 12px; top: 96px; padding: 8px 12px; cursor: pointer; }
+.game-page .controls-panel { display: none; top: 140px; left: 12px; width: min(300px, calc(100vw - 24px)); }
+.game-page .controls-panel.is-open { display: grid; }
+.controls-panel kbd { padding: 0 4px; }
+.garrison-controls[hidden] { display: none; }
+.action-button { display: grid; place-content: center; justify-items: center; line-height: 1.1; }
+.action-button small { font: bold .6rem Arial, sans-serif; }
+.joystick { display: none; position: absolute; z-index: 11; left: 18px; bottom: 66px; width: 124px; height: 124px;
+    border-radius: 50%; border: 3px solid rgba(255, 227, 163, .65); background: rgba(7, 29, 44, .45); touch-action: none; }
+.joystick span { position: absolute; inset: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe3a3, #a06d32); pointer-events: none; }
+.game-page button { touch-action: manipulation; user-select: none; }
+@media (pointer: coarse) { .joystick { display: block; } }
+
+@media (max-width: 900px) and (min-width: 601px) {
+    .game-page .game-topbar { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .game-page .game-title { display: none; }
+}
+@media (max-width: 600px) {
+    .game-page .game-topbar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; padding: 6px 8px; gap: 5px; }
+    .game-page .game-title { display: none; }
+    .game-page .contenedor-barco { grid-column: 1; min-height: 62px; }
+    .game-page .game-status { grid-column: 1; min-height: 48px; }
+    .game-page .hud-icon { font-size: 1rem; }
+    .life-bar { width: 28px; }
+    .game-page .controls-toggle { top: 140px; left: 8px; }
+    .game-page .controls-panel { top: 184px; left: 8px; }
+    .game-page .action-buttons { flex-direction: column; right: 10px; bottom: 62px; }
+    .game-page .action-button { width: 62px; height: 62px; }
+    .game-page .joystick { left: 12px; bottom: 58px; }
+    .game-page .islands-button { right: 8px; bottom: 10px; }
+    .game-page .maps-button { right: 112px; bottom: 10px; }
+    .game-page .back-button { left: 94px; }
+    .game-page .owned-islands-panel, .game-page .owned-maps-panel { right: 8px; bottom: 56px; }
+    .game-page .garrison-controls { bottom: 192px; }
+    .game-page .shipyard-button, .game-page .back-button { font-size: .7rem; padding: 8px; }
+}

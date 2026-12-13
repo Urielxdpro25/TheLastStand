@@ -1,56 +1,222 @@
 TLS.renderer = (() => {
-    function draw() {
-        if (oceanImage.complete) {
-            ctx.drawImage(oceanImage, 0, 0, canvas.width, canvas.height);
-        } else {
-            const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            ocean.addColorStop(0, "#55bed0");
-            ocean.addColorStop(.55, "#16829a");
-            ocean.addColorStop(1, "#09566d");
-            ctx.fillStyle = ocean;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+    let oceanPattern = null;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const facing = new WeakMap();
+
+    // Mosaico espejado (sin costuras) que se desplaza con la cámara.
+    function drawOcean(time) {
+        if (!oceanPattern && oceanImage.complete && oceanImage.naturalWidth) {
+            const tile = document.createElement("canvas");
+            tile.width = 1200;
+            tile.height = 672;
+            const t = tile.getContext("2d");
+            for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+                t.save();
+                t.translate(600, 336);
+                t.scale(sx, sy);
+                t.drawImage(oceanImage, -600, -336, 600, 336);
+                t.restore();
+            }
+            oceanPattern = ctx.createPattern(tile, "repeat");
+        }
+        ctx.fillStyle = "#12607a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.globalAlpha = .4;
+        ctx.fillStyle = oceanPattern || "#16829a";
+        ctx.translate(-(world.cameraX % 1200), -(world.cameraY % 672));
+        ctx.fillRect(-1200, -672, canvas.width + 2400, canvas.height + 1344);
+        ctx.restore();
+        ctx.fillStyle = "rgba(4, 52, 78, .18)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Olas: una por celda del mundo, con fase propia.
+        const cell = 170;
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        for (let gx = Math.floor(world.cameraX / cell); gx * cell < world.cameraX + canvas.width; gx++) {
+            for (let gy = Math.floor(world.cameraY / cell); gy * cell < world.cameraY + canvas.height; gy++) {
+                const seed = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1;
+                const phase = Math.sin((still ? 0 : time / 900) + seed * 6.28);
+                if (phase <= 0) continue;
+                const x = gx * cell + seed * 130 - world.cameraX;
+                const y = gy * cell + ((seed * 7) % 1) * 130 - world.cameraY;
+                ctx.strokeStyle = `rgba(210, 244, 250, ${phase * .35})`;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(x + 11, y - 7, x + 22, y);
+                ctx.quadraticCurveTo(x + 33, y - 7, x + 44, y);
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Dibuja un barco con su proporción real, meciéndose y mirando hacia donde navega.
+    function drawShip(image, owner, x, y, worldX, size, facesRight, time) {
+        if (!image.complete || !image.naturalWidth) return;
+        const state = facing.get(owner) || { x: worldX, right: facesRight };
+        if (Math.abs(worldX - state.x) > .3) {
+            state.right = worldX > state.x;
+            state.x = worldX;
+        }
+        facing.set(owner, state);
+        const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        const bob = still ? 0 : Math.sin(time / 520 + size + worldX / 300);
+        ctx.save();
+        ctx.fillStyle = "rgba(2, 32, 48, .3)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + height * .42, width * .44, height * .11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.translate(x, y + bob * 2.5);
+        ctx.rotate(bob * .025);
+        if (state.right !== facesRight) ctx.scale(-1, 1);
+        ctx.drawImage(image, -width / 2, -height / 2, width, height);
+        ctx.restore();
+    }
+
+    function drawEffects() {
+        const fx = TLS.fx;
+        for (const t of fx.tracers) {
+            const progress = 1 - t.life / 18;
+            ctx.fillStyle = "#1b1b1f";
+            ctx.beginPath();
+            ctx.arc(
+                t.fromX + (t.toX - t.fromX) * progress - world.cameraX,
+                t.fromY + (t.toY - t.fromY) * progress - world.cameraY - Math.sin(progress * Math.PI) * 30,
+                5, 0, Math.PI * 2
+            );
+            ctx.fill();
+        }
+        for (const p of fx.particles) {
+            const alpha = p.life / p.maxLife;
+            ctx.fillStyle = `rgba(${p.color}, ${alpha * .85})`;
+            ctx.beginPath();
+            ctx.arc(p.x - world.cameraX, p.y - world.cameraY, p.size * (1.6 - alpha * .6), 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function outlined(value, x, y, color, font) {
+        ctx.font = font;
+        ctx.textAlign = "center";
+        ctx.lineWidth = 4;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(3, 20, 32, .9)";
+        ctx.strokeText(value, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(value, x, y);
+        ctx.textAlign = "start";
+    }
+
+    function drawOverlay() {
+        for (const t of TLS.fx.texts) {
+            ctx.globalAlpha = Math.min(1, t.life / 25);
+            outlined(t.value, t.x - world.cameraX, t.y - world.cameraY, t.color, "bold 16px Georgia");
+            ctx.globalAlpha = 1;
+        }
+        const centerX = ship.x + ship.width / 2 - world.cameraX;
+        const centerY = ship.y + ship.height / 2 - world.cameraY;
+
+        const prompt = nearestMerchant
+            ? "E · Pedir mapa"
+            : nearestIsland && nearestIsland.dueno !== "Jugador" ? "E · Conquistar" : null;
+        if (prompt) outlined(prompt, centerX, centerY - 112, "#fff4c7", "bold 15px Arial");
+
+        const goal = TLS.fx.objective();
+        if (goal) {
+            const dx = goal.x - (ship.x + ship.width / 2);
+            const dy = goal.y - (ship.y + ship.height / 2);
+            const distance = Math.hypot(dx, dy);
+            if (distance > 260) {
+                const angle = Math.atan2(dy, dx);
+                const orbit = 105;
+                ctx.save();
+                ctx.translate(centerX + Math.cos(angle) * orbit, centerY + Math.sin(angle) * orbit);
+                ctx.rotate(angle);
+                ctx.fillStyle = "#ffd36f";
+                ctx.strokeStyle = "#3a1d10";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(16, 0);
+                ctx.lineTo(-9, -11);
+                ctx.lineTo(-3, 0);
+                ctx.lineTo(-9, 11);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.fill();
+                ctx.restore();
+                const labelX = centerX + Math.cos(angle) * orbit;
+                outlined(
+                    `${goal.label} · ${Math.round(distance)}`,
+                    Math.max(90, Math.min(canvas.width - 90, labelX)),
+                    centerY + Math.sin(angle) * orbit + 32,
+                    "#ffe3a3", "bold 12px Arial"
+                );
+            }
         }
 
-        ctx.fillStyle = "rgba(255,255,255,.05)";
+        const vignette = ctx.createRadialGradient(
+            canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * .35,
+            canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) * .6
+        );
+        const flash = Math.max(TLS.fx.damageFlash, life <= 25 ? .45 : 0);
+        vignette.addColorStop(0, "rgba(0,0,0,0)");
+        vignette.addColorStop(1, `rgba(${Math.round(190 * flash)}, 8, 18, ${.45 + flash * .35})`);
+        ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function draw() {
+        const time = performance.now();
+        drawOcean(time);
+        ctx.save();
+        const shake = still ? 0 : TLS.fx.shake;
+        ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
 
         islands.concat(fillerIslands).forEach((isla) => {
             const centerX = isla.worldX - world.cameraX;
             const centerY = isla.worldY - world.cameraY;
-            isla.x = centerX - isla.width / 2;
-            isla.y = centerY - isla.height / 2;
+            const size = isla.width * 2;
+            isla.x = centerX - size / 2;
+            isla.y = centerY - size / 2;
 
-            if (
-                centerX < -isla.width ||
-                centerX > canvas.width + isla.width ||
-                centerY < -isla.height ||
-                centerY > canvas.height + isla.height
-            ) {
+            if (centerX < -size || centerX > canvas.width + size || centerY < -size || centerY > canvas.height + size) {
                 return;
             }
             const conquered = isla.dueno === "Jugador";
             const islandFaction = factions.find((faction) => faction.nombre === isla.dueno);
+            const image = isla.image;
+            const ready = image.complete && image.naturalWidth > 0;
+            const height = ready ? size * image.naturalHeight / image.naturalWidth : size * .7;
+            const baseY = centerY + height * .34;
 
-            if (nearestIsland === isla) {
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, isla.width * .58, 0, Math.PI * 2);
-                ctx.strokeStyle = "#ffe3a3";
-                ctx.lineWidth = 3;
-                ctx.setLineDash([8, 6]);
-                ctx.stroke();
-                ctx.setLineDash([]);
+            // Aguas poco profundas y espuma alrededor de la isla.
+            ctx.save();
+            ctx.translate(centerX, baseY);
+            ctx.scale(1, .36);
+            const shallow = ctx.createRadialGradient(0, 0, size * .2, 0, 0, size * .72);
+            shallow.addColorStop(0, "rgba(120, 232, 214, .75)");
+            shallow.addColorStop(1, "rgba(120, 232, 214, 0)");
+            ctx.fillStyle = shallow;
+            ctx.beginPath();
+            ctx.arc(0, 0, size * .72, 0, Math.PI * 2);
+            ctx.fill();
+            const pulse = still ? 0 : Math.sin(time / 700 + isla.worldX);
+            ctx.strokeStyle = nearestIsland === isla ? "#ffe3a3" : `rgba(235, 252, 255, ${.35 + pulse * .12})`;
+            ctx.lineWidth = nearestIsland === isla ? 7 : 4;
+            ctx.setLineDash(nearestIsland === isla ? [18, 12] : [46, 26]);
+            ctx.beginPath();
+            ctx.arc(0, 0, size * .54 + pulse * 3, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            if (ready) {
+                ctx.drawImage(image, isla.x, centerY - height / 2, size, height);
             }
 
-            if (isla.image.complete) {
-                ctx.drawImage(isla.image, isla.x, isla.y, isla.width, isla.height);
-            } else {
-                ctx.beginPath();
-                ctx.ellipse(centerX, centerY, isla.width * .48, isla.height * .38, -.1, 0, Math.PI * 2);
-                ctx.fillStyle = conquered ? "#b58a45" : "#d6bd72";
-                ctx.fill();
-            }
-
-            const labelY = isla.y + isla.height + 18;
+            const labelY = baseY + size * .2 + 24;
             const hasCannons = isla.guarnicion?.canones > 0;
             const labelHeight = hasCannons ? 82 : isla.descubierta ? 64 : 50;
             ctx.fillStyle = "rgba(79, 47, 26, .94)";
@@ -104,18 +270,7 @@ TLS.renderer = (() => {
 
             const merchantX = centerX - merchant.width / 2;
             const merchantY = centerY - merchant.height / 2;
-            if (merchant.image.complete && merchant.image.naturalWidth > 0) {
-                ctx.drawImage(merchant.image, merchantX, merchantY, merchant.width, merchant.height);
-            } else {
-                ctx.fillStyle = "#d3ae67";
-                ctx.beginPath();
-                ctx.moveTo(centerX, merchantY);
-                ctx.lineTo(merchantX + merchant.width, centerY + merchant.height * .35);
-                ctx.lineTo(centerX, merchantY + merchant.height);
-                ctx.lineTo(merchantX, centerY + merchant.height * .35);
-                ctx.closePath();
-                ctx.fill();
-            }
+            drawShip(merchant.image, merchant, centerX, centerY, merchant.worldX, 116, true, time);
 
             ctx.fillStyle = "#fff0bd";
             ctx.strokeStyle = "rgba(3, 20, 32, .85)";
@@ -142,19 +297,8 @@ TLS.renderer = (() => {
             }
 
             const shipX = centerX - ship.width / 2;
-            const shipY = centerY - ship.height / 2;
-            if (ship.image.complete && ship.image.naturalWidth > 0) {
-                ctx.drawImage(ship.image, shipX, shipY, ship.width, ship.height);
-            } else {
-                ctx.fillStyle = ship.faction.hostileToPlayer || ship.isPatrol ? "#9b2828" : "#d1b16e";
-                ctx.beginPath();
-                ctx.moveTo(centerX, shipY);
-                ctx.lineTo(shipX + ship.width, centerY + ship.height * .35);
-                ctx.lineTo(centerX, shipY + ship.height);
-                ctx.lineTo(shipX, centerY + ship.height * .35);
-                ctx.closePath();
-                ctx.fill();
-            }
+            const shipY = centerY - 58;
+            drawShip(ship.image, ship, centerX, centerY, ship.worldX, 128, false, time);
 
             const barWidth = 64;
             ctx.fillStyle = "rgba(24, 17, 15, .9)";
@@ -174,7 +318,7 @@ TLS.renderer = (() => {
             ctx.strokeText(ship.nombre, centerX, shipY - 5, 140);
             ctx.fillText(ship.nombre, centerX, shipY - 5, 140);
             ctx.font = "10px Arial";
-            ctx.fillText(ship.factionName, centerX, shipY + ship.height + 12, 150);
+            ctx.fillText(ship.factionName, centerX, centerY + 74, 150);
             ctx.textAlign = "start";
         });
 
@@ -190,22 +334,10 @@ TLS.renderer = (() => {
                 return;
             }
 
-            const companionWidth = 76;
-            const companionHeight = 76;
-            const companionX = centerX - companionWidth / 2;
-            const companionY = centerY - companionHeight / 2;
-            if (companion.currentHealth > 0 && companionShipImage.complete && companionShipImage.naturalWidth > 0) {
-                ctx.drawImage(companionShipImage, companionX, companionY, companionWidth, companionHeight);
-            } else {
-                ctx.fillStyle = companion.currentHealth > 0 ? "#d1b16e" : "#6b7375";
-                ctx.beginPath();
-                ctx.moveTo(centerX, companionY);
-                ctx.lineTo(companionX + companionWidth, centerY + companionHeight * .35);
-                ctx.lineTo(centerX, companionY + companionHeight);
-                ctx.lineTo(companionX, centerY + companionHeight * .35);
-                ctx.closePath();
-                ctx.fill();
-            }
+            const companionY = centerY - 48;
+            ctx.globalAlpha = companion.currentHealth > 0 ? 1 : .4;
+            drawShip(companionShipImage, companion, centerX, centerY, companion.worldX, 96, false, time);
+            ctx.globalAlpha = 1;
 
             const maxHealth = 100 + companion.hullLevel * 20;
             ctx.fillStyle = "rgba(24, 17, 15, .9)";
@@ -222,54 +354,38 @@ TLS.renderer = (() => {
             ctx.textAlign = "start";
         });
 
-        const shipScreenX = ship.x - world.cameraX;
-        const shipScreenY = ship.y - world.cameraY;
+        const shipScreenX = ship.x - world.cameraX + ship.width / 2;
+        const shipScreenY = ship.y - world.cameraY + ship.height / 2;
+        drawEffects();
+        drawShip(shipImage, ship, shipScreenX, shipScreenY, ship.x, 128, true, time);
 
-        if (shipImage.complete) {
-            ctx.drawImage(shipImage, shipScreenX, shipScreenY, ship.width, ship.height);
-        } else {
-            ctx.fillStyle = "white";
-            ctx.fillRect(shipScreenX, shipScreenY, ship.width, ship.height);
-        }
-
-        ctx.fillStyle = "red";
+        const cannonball = (x, y, glow) => {
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#17171b";
+            ctx.beginPath();
+            ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        };
         for (const bullet of bullets) {
-            ctx.beginPath();
-            ctx.arc(
-                bullet.x - world.cameraX + bullet.size / 2,
-                bullet.y - world.cameraY + bullet.size / 2,
-                bullet.size / 2,
-                0,
-                Math.PI * 2
-            );
-            ctx.fill();
+            cannonball(bullet.x - world.cameraX + 5, bullet.y - world.cameraY + 5, "rgba(255, 214, 110, .55)");
         }
-
-        ctx.fillStyle = "#ff715d";
         for (const projectile of enemyProjectiles) {
-            ctx.beginPath();
-            ctx.arc(
-                projectile.x - world.cameraX,
-                projectile.y - world.cameraY,
-                projectile.size / 2,
-                0,
-                Math.PI * 2
-            );
-            ctx.fill();
+            cannonball(projectile.x - world.cameraX, projectile.y - world.cameraY, "rgba(255, 70, 50, .65)");
         }
+        ctx.restore();
+        drawOverlay();
 
         drawMinimap();
     }
 
     function drawMinimap() {
-        const scale = canvas.width / Math.max(1, canvas.clientWidth);
+        const scale = canvas.width < 700 ? .68 : 1;
         const size = 190 * scale;
-        const margin = 12 * scale;
-        const visibleWidth = Math.min(
-            canvas.width,
-            canvas.width * canvas.parentElement.clientWidth / Math.max(1, canvas.clientWidth)
-        );
-        const panelX = visibleWidth - size - margin;
+        const margin = 12;
+        const panelX = canvas.width - size - margin;
         const panelY = margin;
         const centerX = panelX + size / 2;
         const centerY = panelY + size * .5;

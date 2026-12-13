@@ -238,36 +238,62 @@ TLS.player = (() => {
         TLS.ui.setStatus(`El barco ${companion.id} vuelve a escoltarte.`);
     }
 
-    function shootBullet() {
-        if (Date.now() >= nextShootTime && balas > 0) {
-            bullets.push({
-                x: ship.x + ship.width / 2 - 5,
-                y: ship.y + ship.height / 2 - 5,
-                vx: shootDirection.x * 8,
-                vy: shootDirection.y * 8,
-                size: 10,
-                damage: PLAYER_CANNON_DAMAGE + playerShips[0].cannonLevel * 180,
-            });
-            balas -= 1;
-            document.getElementById("ammo-value").textContent = balas;
-            nextShootTime = Date.now() + shootCooldown;
+    // Prioridad: punto marcado con clic/toque > enemigo hostil cercano > rumbo del barco.
+    function aimDirection(point) {
+        const centerX = ship.x + ship.width / 2;
+        const centerY = ship.y + ship.height / 2;
+        const target = point || TLS.fx.nearestHostile(centerX, centerY, 700);
+        if (!target) return playerHeading;
+        const dx = (target.x ?? target.worldX) - centerX;
+        const dy = (target.y ?? target.worldY) - centerY;
+        const length = Math.hypot(dx, dy) || 1;
+        return { x: dx / length, y: dy / length };
+    }
+
+    function shootBullet(point) {
+        if (Date.now() < nextShootTime) return;
+        if (balas <= 0) {
+            TLS.ui.setStatus("Sin munición. Tu tripulación está fabricando más...");
+            return;
+        }
+        const aim = aimDirection(Number.isFinite(point?.x) ? point : null);
+        const x = ship.x + ship.width / 2;
+        const y = ship.y + ship.height / 2;
+        bullets.push({
+            x: x - 5,
+            y: y - 5,
+            vx: aim.x * 11,
+            vy: aim.y * 11,
+            size: 10,
+            damage: PLAYER_CANNON_DAMAGE + playerShips[0].cannonLevel * 180,
+        });
+        TLS.fx.muzzle(x + aim.x * 40, y + aim.y * 40);
+        balas -= 1;
+        TLS.ui.updateHud();
+        nextShootTime = Date.now() + shootCooldown;
+    }
+
+    function sail() {
+        let inputX = (moveKeys.ArrowRight ? 1 : 0) - (moveKeys.ArrowLeft ? 1 : 0) + stick.x;
+        let inputY = (moveKeys.ArrowDown ? 1 : 0) - (moveKeys.ArrowUp ? 1 : 0) + stick.y;
+        const length = Math.hypot(inputX, inputY);
+        if (length > 1) { inputX /= length; inputY /= length; }
+        // El barco acelera y frena de a poco; en diagonal no va más rápido.
+        const response = length ? .06 : .035;
+        velocity.x += (inputX * ship.speed - velocity.x) * response;
+        velocity.y += (inputY * ship.speed - velocity.y) * response;
+        ship.x += velocity.x;
+        ship.y += velocity.y;
+        const speed = Math.hypot(velocity.x, velocity.y);
+        if (speed > .4) {
+            playerHeading.x = velocity.x / speed;
+            playerHeading.y = velocity.y / speed;
+            TLS.fx.wake(ship.x + ship.width / 2, ship.y + ship.height * .82, speed);
         }
     }
 
     function update() {
-        const previousX = ship.x;
-        const previousY = ship.y;
-        if (moveKeys.ArrowUp) ship.y -= ship.speed;
-        if (moveKeys.ArrowDown) ship.y += ship.speed;
-        if (moveKeys.ArrowLeft) ship.x -= ship.speed;
-        if (moveKeys.ArrowRight) ship.x += ship.speed;
-        const movementX = ship.x - previousX;
-        const movementY = ship.y - previousY;
-        if (movementX || movementY) {
-            const movementLength = Math.hypot(movementX, movementY);
-            playerHeading.x = movementX / movementLength;
-            playerHeading.y = movementY / movementLength;
-        }
+        sail();
 
         TLS.world.generateNearbyChunks();
 
@@ -276,7 +302,7 @@ TLS.player = (() => {
 
         nearestIsland = null;
         nearestMerchant = null;
-        let nearestDistance = 92;
+        let nearestDistance = 150;
         let nearestMerchantDistance = 135;
         const shipCenterX = ship.x + ship.width / 2;
         const shipCenterY = ship.y + ship.height / 2;
@@ -302,6 +328,8 @@ TLS.player = (() => {
             }
         });
 
+        document.getElementById("garrison-panel").hidden = nearestIsland?.dueno !== "Jugador";
+
         const now = Date.now();
         TLS.factions.updateFactionShips(allIslands, now, shipCenterX, shipCenterY);
         updateCompanionShips(allIslands, now, shipCenterX, shipCenterY);
@@ -324,13 +352,15 @@ TLS.player = (() => {
                 ) < ship.width * .4
             );
             if (target) {
+                TLS.fx.hit(target.worldX, target.worldY, Math.round(Math.max(120, bullet.damage - target.defensa * .25)));
                 if (!target.isPatrol) TLS.factions.setFactionHostile(target.factionId);
                 const damage = Math.max(120, bullet.damage - target.defensa * .25);
                 target.currentHealth = Math.max(0, target.currentHealth - damage);
                 target.sunk = target.currentHealth === 0;
                 bullets.splice(i, 1);
+                if (target.sunk) TLS.fx.sinkReward(target);
                 TLS.factions.saveFactionShips();
-                TLS.ui.setStatus(
+                if (!target.sunk) TLS.ui.setStatus(
                     target.sunk
                         ? `¡Hundiste a ${target.nombre}! ${target.factionName} perdió su barco.`
                         : `Impactaste a ${target.nombre} (${target.currentHealth}/${target.maxHealth} de vida).`
@@ -363,10 +393,16 @@ TLS.player = (() => {
                 const damageReceived = Math.max(1, Math.round(projectile.damage * (1 - damageReduction)));
                 life = Math.max(0, life - damageReceived);
                 enemyProjectiles.splice(i, 1);
+                TLS.fx.playerHit(shipCenterX, shipCenterY, damageReceived);
                 TLS.ui.updateHud();
                 TLS.world.saveProgress();
                 TLS.ui.setStatus(`${projectile.factionName} te alcanzó. -${damageReceived} de vida.`);
-                if (life === 0) TLS.storage.recoverAtFirstIsland();
+                if (life === 0) {
+                    TLS.storage.recoverAtFirstIsland();
+                    velocity.x = velocity.y = 0;
+                    enemyProjectiles.length = 0;
+                    break;
+                }
                 continue;
             }
 
@@ -427,6 +463,8 @@ TLS.player = (() => {
             target.ship.currentHealth = Math.max(0, target.ship.currentHealth - damage);
             target.ship.sunk = target.ship.currentHealth === 0;
             companion.lastAttackAt = now;
+            TLS.fx.tracer(companion.worldX, companion.worldY, target.ship.worldX, target.ship.worldY);
+            if (target.ship.sunk) TLS.fx.sinkReward(target.ship);
             TLS.factions.saveFactionShips();
             TLS.ui.setStatus(
                 target.ship.sunk

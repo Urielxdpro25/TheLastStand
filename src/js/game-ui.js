@@ -6,6 +6,7 @@ TLS.ui = (() => {
 
     function updateHud() {
         document.getElementById("life-value").textContent = `${life}%`;
+        document.getElementById("life-bar").style.width = `${life}%`;
         document.getElementById("ammo-value").textContent = balas;
         document.getElementById("crew-value").textContent =
             `${hombres}/${playerShips.length * MAX_CREW_PER_SHIP}`;

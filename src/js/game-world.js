@@ -118,7 +118,7 @@ TLS.world = (() => {
                 image: new Image(),
             }));
             islands.forEach((isla, index) => {
-                isla.image.src = `src/Islas/${islandImageNames[index]}`;
+                isla.image.src = `src/sprites/${islandImageNames[index]}`;
             });
             initializeMerchantShips();
 

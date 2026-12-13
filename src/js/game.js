@@ -1,19 +1,29 @@
 TLS.game = (() => {
     function resizeCanvas() {
-        canvas.width = Math.max(700, window.innerWidth);
-        const topbarHeight = window.innerWidth <= 600 ? 180 : 112;
-        canvas.height = Math.max(460, window.innerHeight - topbarHeight);
+        canvas.width = Math.max(1, canvas.clientWidth);
+        canvas.height = Math.max(1, canvas.clientHeight);
     }
 
-    function gameLoop() {
-        TLS.player.update();
+    // Paso fijo de 60 por segundo: el juego va igual de rápido en cualquier pantalla.
+    const STEP_MS = 1000 / 60;
+    let previousTime = null;
+    let pending = 0;
+
+    function gameLoop(time) {
+        pending += Math.min(100, previousTime === null ? STEP_MS : time - previousTime);
+        previousTime = time;
+        while (pending >= STEP_MS - 1) {
+            TLS.player.update();
+            TLS.fx.update();
+            pending -= STEP_MS;
+        }
         TLS.renderer.draw();
         requestAnimationFrame(gameLoop);
     }
 
     async function initialize() {
         resizeCanvas();
-        window.addEventListener("resize", resizeCanvas);
+        new ResizeObserver(resizeCanvas).observe(canvas);
         try {
             await TLS.storage.initialize();
         } catch (error) {
